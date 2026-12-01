@@ -13,6 +13,7 @@ extern void func_NextPath(void);
 extern void func_PathFileExistsDefExtAndAttributesW(void);
 extern void func_PathFindOnPath(void);
 extern void func_PathIsUNC(void);
+extern void func_PathIsFileSpecW(void);
 extern void func_PathIsUNCServer(void);
 extern void func_PathIsUNCServerShare(void);
 extern void func_PathUnExpandEnvStrings(void);
@@ -43,6 +44,7 @@ const struct test winetest_testlist[] =
     { "PathFileExistsDefExtAndAttributesW", func_PathFileExistsDefExtAndAttributesW },
     { "PathFindOnPath", func_PathFindOnPath },
     { "PathIsUNC", func_PathIsUNC },
+    { "PathIsFileSpecW", func_PathIsFileSpecW },
     { "PathIsUNCServer", func_PathIsUNCServer },
     { "PathIsUNCServerShare", func_PathIsUNCServerShare },
     { "PathUnExpandEnvStrings", func_PathUnExpandEnvStrings },

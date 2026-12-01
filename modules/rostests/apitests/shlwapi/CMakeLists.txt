@@ -17,6 +17,7 @@ list(APPEND SOURCE
     PathFileExistsDefExtAndAttributesW.c
     PathFindOnPath.c
     PathIsUNC.c
+    PathIsFileSpecW.c
     PathIsUNCServer.c
     PathIsUNCServerShare.c
     PathUnExpandEnvStrings.c
