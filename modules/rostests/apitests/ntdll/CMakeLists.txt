@@ -232,6 +232,7 @@ list(APPEND SOURCE
     RtlGetLongestNtPathLength.c
     RtlGetNtProductType.c
     RtlGetVersion.c
+    RtlTimeToSecondsSince1980.c
     RtlGetProcessHeaps.c
     RtlHeapApis.c
     RtlGetProductInfo.c
