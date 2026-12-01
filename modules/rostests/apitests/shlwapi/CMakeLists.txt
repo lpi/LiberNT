@@ -27,6 +27,7 @@ list(APPEND SOURCE
     SHGetRestriction.c
     SHInvokeCommandsOnContextMenu.cpp
     SHLoadIndirectString.c
+    PathSkipRootA.c
     SHLoadRegUIString.c
     SHPropertyBag.cpp
     StrDup.c
