@@ -9,6 +9,7 @@ extern void func_isctype(void);
 extern void func__isnan(void);
 extern void func__mbsnbcat(void);
 extern void func__mbsncat(void);
+extern void func__mbsninc(void);
 extern void func__mbsncmp(void);
 extern void func__mbsstr(void);
 extern void func__mbslwrupr(void);
@@ -88,6 +89,7 @@ const struct test winetest_testlist[] =
     { "_isnan", func__isnan },
     { "_mbsnbcat", func__mbsnbcat },
     { "_mbsncat", func__mbsncat },
+    { "_mbsninc", func__mbsninc },
     { "_mbsncmp", func__mbsncmp },
     { "_mbsstr", func__mbsstr },
     { "_mbslwrupr", func__mbslwrupr },
