@@ -2459,6 +2459,8 @@ size_t CDECL _mbsnccnt_l(const unsigned char* str, size_t len, _locale_t locale)
                     break;
                 len--;
                 str++;
+                if (!*str)
+                    break;
             }
             str++;
             ret++;
@@ -2501,8 +2503,16 @@ size_t CDECL _mbsnbcnt_l(const unsigned char* str, size_t len, _locale_t locale)
         const unsigned char* xstr = str;
         while (*xstr && len-- > 0)
         {
-            if (_ismbblead_l(*xstr++, locale))
+            if (_ismbblead_l(*xstr, locale))
+            {
                 xstr++;
+                if (!*xstr)
+                {
+                    xstr--;
+                    break;
+                }
+            }
+            xstr++;
         }
         return xstr - str;
     }
