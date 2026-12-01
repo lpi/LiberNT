@@ -222,6 +222,7 @@ list(APPEND SOURCE
     RtlDoesFileExists.c
     RtlDosApplyFileIsolationRedirection_Ustr.c
     RtlDosPathNameToNtPathName_U.c
+    RtlTimeToSecondsSince1970.c
     RtlDosSearchPath_U.c
     RtlDosSearchPath_Ustr.c
     RtlExitUserProcess.c
