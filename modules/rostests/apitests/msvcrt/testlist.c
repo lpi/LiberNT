@@ -6,6 +6,7 @@ extern void func__finite(void);
 extern void func__i64toa(void);
 extern void func_isascii(void);
 extern void func_isctype(void);
+extern void func__ismbcl012(void);
 extern void func__isnan(void);
 extern void func__mbsnbcat(void);
 extern void func__mbsncat(void);
@@ -85,6 +86,7 @@ const struct test winetest_testlist[] =
     { "_i64toa", func__i64toa },
     { "isascii", func_isascii },
     { "isctype", func_isctype },
+    { "_ismbcl012", func__ismbcl012 },
     { "_isnan", func__isnan },
     { "_mbsnbcat", func__mbsnbcat },
     { "_mbsncat", func__mbsncat },
