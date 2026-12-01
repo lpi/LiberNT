@@ -289,6 +289,7 @@ list(APPEND SOURCE
     SystemInfo.c
     SystemProcessExtension.c
     SystemTimeAtBoot.c
+    RtlSecondsSince1970ToTime.c
     Timer.c
     UserHiveLinks.c
     precomp.h)
