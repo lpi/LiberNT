@@ -61,6 +61,7 @@ extern void func_atanh_negative(void);
 extern void func_wctomb(void);
 extern void func_asinh_range(void);
 extern void func_nextafter(void);
+extern void func_strspn(void);
 extern void func_atan2_quadrants(void);
 
 
@@ -124,6 +125,7 @@ const struct test winetest_testlist[] =
     { "wctomb", func_wctomb },
     { "asinh_range", func_asinh_range },
     { "nextafter", func_nextafter },
+    { "strspn", func_strspn },
     { "atan2_quadrants", func_atan2_quadrants },
 
     { 0, 0 }

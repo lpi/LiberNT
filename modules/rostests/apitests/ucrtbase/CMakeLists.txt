@@ -67,6 +67,7 @@ list(APPEND SOURCE
     ../crt/wctomb.c
     asinh_range.c
     nextafter.c
+    strspn.c
     atan2_quadrants.c
     testlist.c
 )
