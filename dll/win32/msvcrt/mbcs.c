@@ -2254,41 +2254,46 @@ int CDECL _mbsbtype_l(const unsigned char *str, size_t count, _locale_t locale)
 {
     int lead = 0;
     pthreadmbcinfo mbcinfo;
-    const unsigned char *end = str + count;
+    const unsigned char *end;
 
     if (!MSVCRT_CHECK_PMT(str))
         return _MBC_ILLEGAL;
+
+    end = str + count;
 
     if (locale)
         mbcinfo = locale->mbcinfo;
     else
         mbcinfo = get_mbcinfo();
 
+    if (!mbcinfo->ismbcodepage)
+        return _MBC_SINGLE;
+
     /* Lead bytes can also be trail bytes so we need to analyse the string.
     * Also we must return _MBC_ILLEGAL for chars past the end of the string
     */
-    while (str < end) /* Note: we skip the last byte - will check after the loop */
+    while (str < end)
     {
         if (!*str)
             return _MBC_ILLEGAL;
-        lead = mbcinfo->ismbcodepage && !lead && _ismbblead_l(*str, locale);
+        lead = !lead && _ismbblead_l(*str, locale);
         str++;
     }
 
+    if (!*str)
+        return _MBC_ILLEGAL;
+
     if (lead)
-    {
-        if (_ismbbtrail_l(*str, locale))
-            return _MBC_TRAIL;
-        else
-            return _MBC_ILLEGAL;
-    }
-    else
-    {
-        if (_ismbblead_l(*str, locale))
-            return _MBC_LEAD;
-        else
-            return _MBC_SINGLE;
-    }
+        return _ismbbtrail_l(*str, locale) ? _MBC_TRAIL : _MBC_ILLEGAL;
+
+    if (_ismbblead_l(*str, locale))
+        return _MBC_LEAD;
+
+    if (mbcinfo->mbcodepage == 932 &&
+        !((*str >= 0x20 && *str <= 0x7e) || (*str >= 0xa1 && *str <= 0xdf)))
+        return _MBC_ILLEGAL;
+
+    return _MBC_SINGLE;
 }
 
 /*********************************************************************
