@@ -36,6 +36,7 @@ extern void func_log(void);
 extern void func_log10(void);
 extern void func_modff_split(void);
 extern void func_log1p(void);
+extern void func_strnlen(void);
 extern void func_modf(void);
 extern void func_lround_boundary(void);
 extern void func_round(void);
@@ -99,6 +100,7 @@ const struct test winetest_testlist[] =
     { "log10", func_log10 },
     { "modff_split", func_modff_split },
     { "log1p", func_log1p },
+    { "strnlen", func_strnlen },
     { "modf", func_modf },
     { "lround_boundary", func_lround_boundary },
     { "round", func_round },
