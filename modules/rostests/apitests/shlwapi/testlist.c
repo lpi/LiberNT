@@ -28,6 +28,7 @@ extern void func_SHPropertyBag(void);
 extern void func_StrDup(void);
 extern void func_StrFormatByteSizeW(void);
 extern void func_StrToInt(void);
+extern void func_StrCmpNICW(void);
 
 const struct test winetest_testlist[] =
 {
@@ -58,5 +59,6 @@ const struct test winetest_testlist[] =
     { "StrDup", func_StrDup },
     { "StrFormatByteSizeW", func_StrFormatByteSizeW },
     { "StrToInt", func_StrToInt },
+    { "StrCmpNICW", func_StrCmpNICW },
     { 0, 0 }
 };
