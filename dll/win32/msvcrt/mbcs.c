@@ -2252,9 +2252,8 @@ int CDECL _mbbtype(unsigned char c, int type)
  */
 int CDECL _mbsbtype_l(const unsigned char *str, size_t count, _locale_t locale)
 {
-    int lead = 0;
+    int chartype = _MBC_ILLEGAL;
     pthreadmbcinfo mbcinfo;
-    const unsigned char *end = str + count;
 
     if (!MSVCRT_CHECK_PMT(str))
         return _MBC_ILLEGAL;
@@ -2264,31 +2263,19 @@ int CDECL _mbsbtype_l(const unsigned char *str, size_t count, _locale_t locale)
     else
         mbcinfo = get_mbcinfo();
 
-    /* Lead bytes can also be trail bytes so we need to analyse the string.
-    * Also we must return _MBC_ILLEGAL for chars past the end of the string
-    */
-    while (str < end) /* Note: we skip the last byte - will check after the loop */
-    {
-        if (!*str)
-            return _MBC_ILLEGAL;
-        lead = mbcinfo->ismbcodepage && !lead && _ismbblead_l(*str, locale);
-        str++;
-    }
+    if (!mbcinfo->ismbcodepage)
+        return _MBC_SINGLE;
 
-    if (lead)
+    do
     {
-        if (_ismbbtrail_l(*str, locale))
-            return _MBC_TRAIL;
-        else
+        if (!count && !*str)
             return _MBC_ILLEGAL;
-    }
-    else
-    {
-        if (_ismbblead_l(*str, locale))
-            return _MBC_LEAD;
-        else
-            return _MBC_SINGLE;
-    }
+        if (!MSVCRT_CHECK_PMT(*str))
+            return _MBC_ILLEGAL;
+        chartype = _mbbtype_l(*str++, chartype, locale);
+    } while (count--);
+
+    return chartype;
 }
 
 /*********************************************************************
@@ -2659,20 +2646,37 @@ unsigned char* CDECL _mbsncat_l(unsigned char* dst, const unsigned char* src, si
 
     if (mbcinfo->ismbcodepage)
     {
-        unsigned char *res = dst;
-        while (*dst)
+        unsigned char *start = dst;
+
+        while (*dst++)
+            ;
+        dst--;
+
+        if (_ismbslead_l(start, dst, locale))
+            dst--;
+
+        while (len--)
         {
-            if (_ismbblead_l(*dst++, locale))
-                dst++;
-        }
-        while (*src && len--)
-        {
-            *dst++ = *src;
-            if (_ismbblead_l(*src++, locale))
+            if (_ismbblead_l(*src, locale))
+            {
                 *dst++ = *src++;
+                if ((*dst++ = *src++) == '\0')
+                {
+                    dst[-2] = '\0';
+                    break;
+                }
+            }
+            else if ((*dst++ = *src++) == '\0')
+                break;
         }
-        *dst = '\0';
-        return res;
+
+        if (dst != start &&
+            _mbsbtype_l(start, (dst - start) - 1, locale) == _MBC_LEAD)
+            dst[-1] = '\0';
+        else
+            *dst = '\0';
+
+        return start;
     }
     return u_strncat(dst, src, len); /* ASCII CP */
 }
