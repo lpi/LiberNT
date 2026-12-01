@@ -30,6 +30,7 @@ list(APPEND SOURCE
     SHLoadRegUIString.c
     SHPropertyBag.cpp
     StrDup.c
+    StrCmpLogicalW.c
     StrFormatByteSizeW.c
     StrToInt.c
     testdata.rc
