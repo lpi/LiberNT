@@ -24,6 +24,7 @@ list(APPEND SOURCE
     QuerySourceCreateFromKey.cpp
     SHAreIconsEqual.c
     SHGetFileDescription.c
+    StrCmpCA.c
     SHGetRestriction.c
     SHInvokeCommandsOnContextMenu.cpp
     SHLoadIndirectString.c
