@@ -18,6 +18,7 @@ list(APPEND SOURCE
     PathFindOnPath.c
     PathIsUNC.c
     PathIsUNCServer.c
+    PathIsSameRootW.c
     PathIsUNCServerShare.c
     PathUnExpandEnvStrings.c
     PathUnExpandEnvStringsForUser.c
