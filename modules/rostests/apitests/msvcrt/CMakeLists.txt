@@ -8,6 +8,7 @@ endif()
 
 list(APPEND SOURCE_CRT_TESTS
     ../crt/_finite.c
+    ../crt/__iscsym.c
     ../crt/_i64toa.c
     ../crt/isascii.c
     ../crt/isctype.c
