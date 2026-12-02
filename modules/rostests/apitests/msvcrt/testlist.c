@@ -4,6 +4,7 @@
 
 extern void func__finite(void);
 extern void func__i64toa(void);
+extern void func__ltoa(void);
 extern void func_isascii(void);
 extern void func_isctype(void);
 extern void func__isnan(void);
@@ -84,6 +85,7 @@ const struct test winetest_testlist[] =
 {
     { "_finite", func__finite },
     { "_i64toa", func__i64toa },
+    { "_ltoa", func__ltoa },
     { "isascii", func_isascii },
     { "isctype", func_isctype },
     { "_isnan", func__isnan },
