@@ -258,6 +258,7 @@ list(APPEND SOURCE
     PfxPrefixTable.c
     RtlAddressInSectionTable.c
     RtlCompareAltitudes.c
+    CountedUnicodeCompare.c
     RtlCopyMemoryNonTemporal.c
     RtlEnumerateGenericTableLikeADirectory.c
     RtlMemIoResource.c
