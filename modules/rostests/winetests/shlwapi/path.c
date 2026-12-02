@@ -37,6 +37,31 @@ static BOOL    (WINAPI *pPathAppendA)(LPSTR, LPCSTR);
 static BOOL    (WINAPI *pPathUnExpandEnvStringsA)(LPCSTR, LPSTR, UINT);
 static BOOL    (WINAPI *pPathUnExpandEnvStringsW)(LPCWSTR, LPWSTR, UINT);
 static BOOL    (WINAPI *pPathIsRelativeA)(LPCSTR);
+#ifdef __REACTOS__
+static void test_PathIsSystemFolderW(void)
+{
+    static const struct
+    {
+        DWORD attributes;
+        BOOL expected;
+    } cases[] =
+    {
+        {FILE_ATTRIBUTE_DIRECTORY, FALSE},
+        {FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_SYSTEM, TRUE},
+        {FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_READONLY, TRUE},
+        {FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_HIDDEN, FALSE},
+    };
+    size_t i;
+
+    for (i = 0; i < ARRAY_SIZE(cases); ++i)
+    {
+        BOOL result = PathIsSystemFolderW(NULL, cases[i].attributes);
+        ok(!!result == cases[i].expected, "Attributes %#lx: got %d, expected %d\n",
+           cases[i].attributes, result, cases[i].expected);
+    }
+}
+#endif
+
 static BOOL    (WINAPI *pPathIsRelativeW)(LPCWSTR);
 
 /* ################ */
@@ -1784,6 +1809,9 @@ START_TEST(path)
     pPathIsValidCharA = (void*)GetProcAddress(hShlwapi, (LPSTR)455);
     pPathIsValidCharW = (void*)GetProcAddress(hShlwapi, (LPSTR)456);
     pPathAppendA = (void*)GetProcAddress(hShlwapi, "PathAppendA");
+#ifdef __REACTOS__
+    test_PathIsSystemFolderW();
+#endif
     pPathUnExpandEnvStringsA = (void*)GetProcAddress(hShlwapi, "PathUnExpandEnvStringsA");
     pPathUnExpandEnvStringsW = (void*)GetProcAddress(hShlwapi, "PathUnExpandEnvStringsW");
     pPathIsRelativeA = (void*)GetProcAddress(hShlwapi, "PathIsRelativeA");
