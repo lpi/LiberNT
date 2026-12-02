@@ -1624,6 +1624,8 @@ static const struct {
     {"\\\\folder\\test.txt", FALSE},
     {"file://folder/test.txt", TRUE},
     {"C:\\test.txt", FALSE},
+    {"C:notes.txt", FALSE},
+    {"\\notes.txt", FALSE},
     {"file:///C:/test.txt", TRUE}
 };
 
