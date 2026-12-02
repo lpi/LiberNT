@@ -200,6 +200,7 @@ list(APPEND SOURCE
     RtlConditionVariable.c
     RtlCopyMappedMemory.c
     RtlCopyString.c
+    RtlCopyUnicodeString.c
     RtlCreateProcessReflection.c
     RtlCreateServiceSid.c
     RtlCriticalSection.c
