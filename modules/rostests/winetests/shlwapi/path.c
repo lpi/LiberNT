@@ -1469,6 +1469,31 @@ static void test_PathGetDriveNumber(void)
     ok(ret == 2 || broken(ret == -1) /* winxp */, "got = %d\n", ret);
 }
 
+static void test_PathIsRoot(void)
+{
+    static const struct
+    {
+        const char *ansi;
+        const WCHAR *wide;
+        BOOL expect;
+    } cases[] =
+    {
+        {"C:\\", L"C:\\", TRUE},
+        {"C:\\work", L"C:\\work", FALSE},
+        {"\\\\server\\share", L"\\\\server\\share", TRUE},
+        {"\\\\server\\share\\subdir", L"\\\\server\\share\\subdir", FALSE},
+    };
+    unsigned int i;
+
+    for (i = 0; i < ARRAY_SIZE(cases); i++)
+    {
+        ok(PathIsRootA(cases[i].ansi) == cases[i].expect,
+           "Unexpected PathIsRootA result for %s.\n", cases[i].ansi);
+        ok(PathIsRootW(cases[i].wide) == cases[i].expect,
+           "Unexpected PathIsRootW result for %s.\n", cases[i].ansi);
+    }
+}
+
 static void test_PathUnExpandEnvStrings(void)
 {
     static const WCHAR sysrootW[] = {'%','S','y','s','t','e','m','R','o','o','t','%',0};
@@ -1809,6 +1834,7 @@ START_TEST(path)
     test_PathCommonPrefixA();
     test_PathUnquoteSpaces();
     test_PathGetDriveNumber();
+    test_PathIsRoot();
     test_PathUnExpandEnvStrings();
     test_PathIsRelativeA();
     test_PathIsRelativeW();
