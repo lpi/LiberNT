@@ -243,6 +243,7 @@ list(APPEND SOURCE
     RtlGetProductInfo.c
     RtlGetThreadErrorMode.c
     RtlNtStatusToDosErrorNoTeb.c
+    RtlSetLastWin32ErrorAndNtStatusFromNtStatus.c
     RtlPlaceholderCompatibilityMode.c
     RtlGetUnloadEventTrace.c
     RtlTryAcquirePebLock.c
