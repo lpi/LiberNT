@@ -242,6 +242,7 @@ list(APPEND SOURCE
     RtlHeapApis.c
     RtlGetProductInfo.c
     RtlGetThreadErrorMode.c
+    RtlSetLastWin32Error.c
     RtlNtStatusToDosErrorNoTeb.c
     RtlSetLastWin32ErrorAndNtStatusFromNtStatus.c
     RtlPlaceholderCompatibilityMode.c
