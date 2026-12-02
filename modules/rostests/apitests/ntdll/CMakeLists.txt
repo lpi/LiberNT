@@ -238,6 +238,7 @@ list(APPEND SOURCE
     RtlGetVersion.c
     RtlTimeToSecondsSince1980.c
     RtlTimeZoneConversion.c
+    RtlCutoverTimeToSystemTime.c
     RtlGetProcessHeaps.c
     RtlHeapApis.c
     RtlGetProductInfo.c
