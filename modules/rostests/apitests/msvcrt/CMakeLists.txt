@@ -25,6 +25,7 @@ list(APPEND SOURCE_CRT_TESTS
     ../crt/_strnicmp.c
     ../crt/_strnset.c
     ../crt/_strupr.c
+    ../crt/_ultoa.c
     ../crt/_vscprintf.c
     ../crt/_vscwprintf.c
     ../crt/_vsnprintf.c
