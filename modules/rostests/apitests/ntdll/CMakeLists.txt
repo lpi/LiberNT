@@ -239,6 +239,7 @@ list(APPEND SOURCE
     RtlGetVersion.c
     RtlTimeToElapsedTimeFields.c
     RtlTimeFieldsToTime.c
+    RtlTimeToTimeFields.c
     RtlTimeToSecondsSince1980.c
     RtlGetProcessHeaps.c
     RtlHeapApis.c
