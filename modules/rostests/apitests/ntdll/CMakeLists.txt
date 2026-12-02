@@ -238,6 +238,7 @@ list(APPEND SOURCE
     RtlGetNtProductType.c
     RtlGetVersion.c
     RtlTimeToSecondsSince1980.c
+    RtlNtStatusToDosErrorNoTeb.c
     RtlGetProcessHeaps.c
     RtlHeapApis.c
     RtlGetProductInfo.c
