@@ -29,6 +29,7 @@ extern void func__wcslwr(void);
 extern void func__wcsnicmp(void);
 extern void func__wcsupr(void);
 extern void func__wsystem(void);
+extern void func__wtoi(void);
 extern void func_acos(void);
 extern void func_asin(void);
 extern void func_atan(void);
@@ -109,6 +110,7 @@ const struct test winetest_testlist[] =
     { "_wcsnicmp", func__wcsnicmp },
     { "_wcsupr", func__wcsupr },
     { "_wsystem", func__wsystem },
+    { "_wtoi", func__wtoi },
     { "acos", func_acos },
     { "asin", func_asin },
     { "atan", func_atan },

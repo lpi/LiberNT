@@ -34,6 +34,7 @@ list(APPEND SOURCE_CRT_TESTS
     ../crt/_wcsnicmp.c
     ../crt/_wcsupr.c
     ../crt/_wsystem.c
+    ../crt/_wtoi.c
     ../crt/acos.c
     ../crt/asin.c
     ../crt/atan.c
