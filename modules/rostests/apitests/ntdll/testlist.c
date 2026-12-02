@@ -215,6 +215,7 @@ extern void func_RtlGetLongestNtPathLength(void);
 extern void func_RtlGetNtProductType(void);
 extern void func_RtlGetVersion(void);
 extern void func_RtlTimeToSecondsSince1980(void);
+extern void func_RtlSetLastWin32ErrorAndNtStatusFromNtStatus(void);
 extern void func_RtlNtStatusToDosErrorNoTeb(void);
 extern void func_RtlGetProcessHeaps(void);
 extern void func_RtlHeapApis(void);
@@ -514,6 +515,7 @@ const struct test winetest_testlist[] =
     { "RtlGetNtProductType",            func_RtlGetNtProductType },
     { "RtlGetVersion",                  func_RtlGetVersion },
     { "RtlTimeToSecondsSince1980", func_RtlTimeToSecondsSince1980 },
+    { "RtlSetLastWin32ErrorAndNtStatusFromNtStatus", func_RtlSetLastWin32ErrorAndNtStatusFromNtStatus },
     { "RtlNtStatusToDosErrorNoTeb", func_RtlNtStatusToDosErrorNoTeb },
     { "RtlGetProcessHeaps",             func_RtlGetProcessHeaps },
     { "RtlHeapApis",                    func_RtlHeapApis },
