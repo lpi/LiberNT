@@ -242,6 +242,7 @@ list(APPEND SOURCE
     RtlHeapApis.c
     RtlGetProductInfo.c
     RtlGetThreadErrorMode.c
+    RtlNtStatusToDosErrorNoTeb.c
     RtlPlaceholderCompatibilityMode.c
     RtlGetUnloadEventTrace.c
     RtlTryAcquirePebLock.c
