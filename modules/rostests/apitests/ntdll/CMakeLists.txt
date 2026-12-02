@@ -199,6 +199,7 @@ list(APPEND SOURCE
     RtlComputePrivatizedDllName_U.c
     RtlConditionVariable.c
     RtlCopyMappedMemory.c
+    RtlCopyString.c
     RtlCreateProcessReflection.c
     RtlCreateServiceSid.c
     RtlCriticalSection.c
