@@ -259,6 +259,7 @@ list(APPEND SOURCE
     RtlAddressInSectionTable.c
     RtlCompareAltitudes.c
     CountedUnicodeCompare.c
+    RtlHashUnicodeString.c
     RtlCopyMemoryNonTemporal.c
     RtlEnumerateGenericTableLikeADirectory.c
     RtlMemIoResource.c
