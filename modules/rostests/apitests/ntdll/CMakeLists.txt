@@ -242,6 +242,7 @@ list(APPEND SOURCE
     RtlTimeFieldsToTime.c
     RtlTimeToTimeFields.c
     RtlTimeToSecondsSince1980.c
+    RtlTimeZoneConversion.c
     RtlGetProcessHeaps.c
     RtlHeapApis.c
     RtlGetProductInfo.c
