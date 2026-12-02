@@ -1342,6 +1342,36 @@ static void test_StrStrW(void)
     }
 }
 
+#ifdef __REACTOS__
+static void test_StrRChrIA(void)
+{
+    static const struct
+    {
+        const char *source;
+        WORD match;
+        unsigned int limit;
+        int offset;
+    } cases[] =
+    {
+        {"aAaA", 'a', 0, 3},
+        {"aAaA", 'a', 2, 1},
+        {"aAaA", 'z', 0, -1},
+        {"AA", 'a', 0, 1},
+    };
+    unsigned int i;
+
+    for (i = 0; i < ARRAY_SIZE(cases); ++i)
+    {
+        const char *source = cases[i].source;
+        const char *end = cases[i].limit ? source + cases[i].limit : NULL;
+        const char *expected = cases[i].offset >= 0 ? source + cases[i].offset : NULL;
+        const char *result = StrRChrIA(source, end, cases[i].match);
+
+        ok(result == expected, "Case %u: got %p, expected %p\n", i, result, expected);
+    }
+}
+#endif
+
 static void test_StrStrIA(void)
 {
     static const char *deadbeefA = "DeAdBeEf";
@@ -1992,6 +2022,9 @@ START_TEST(string)
   test_StrXXX_overflows();
   test_StrStrA();
   test_StrStrW();
+#ifdef __REACTOS__
+  test_StrRChrIA();
+#endif
   test_StrStrIA();
   test_StrStrIW();
   test_StrStrNW();
