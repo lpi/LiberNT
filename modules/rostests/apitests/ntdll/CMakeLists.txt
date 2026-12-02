@@ -228,6 +228,7 @@ list(APPEND SOURCE
     RtlFirstFreeAce.c
     RtlGenerate8dot3Name.c
     RtlGUIDFromString.c
+    RtlStringFromGUID.c
     RtlGetCurrentProcessorNumber.c
     RtlGetFullPathName_U.c
     RtlGetFullPathName_UEx.c
