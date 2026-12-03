@@ -180,6 +180,14 @@ START_TEST(secure_scanf)
     ok(r == 1, "n-floatexpsignend ret=%d\n", r); ok(e == 0, "n-floatexpsignend errno=%d\n", e); ok(f == 1.0f, "n-floatexpsignend f=%f\n", f);
     f=7; fill8(d); errno=0; r=psscanf_s("1.2e4", "%4f%c", &f, d, (unsigned)1); e=errno;
     ok(r == 2, "n-floatwidthx ret=%d\n", r); ok(e == 0, "n-floatwidthx errno=%d\n", e); ok(f == 1.2f, "n-floatwidthx f=%f\n", f); shape8("n-floatwidthx",d);
+    f=9; errno=0; r=psscanf_s("+x", "%f", &f); e=errno;
+    ok(r == 0, "n-floatplusbad ret=%d\n", r); ok(e == 0, "n-floatplusbad errno=%d\n", e); ok(f == 9, "n-floatplusbad f=%f\n", f);
+    f=9; errno=0; r=psscanf_s(".x", "%f", &f); e=errno;
+    ok(r == 0, "n-floatdotbad ret=%d\n", r); ok(e == 0, "n-floatdotbad errno=%d\n", e); ok(f == 9, "n-floatdotbad f=%f\n", f);
+    f=9; errno=0; r=psscanf_s("-.x", "%f", &f); e=errno;
+    ok(r == 0, "n-floatsigndotbad ret=%d\n", r); ok(e == 0, "n-floatsigndotbad errno=%d\n", e); ok(f == 9, "n-floatsigndotbad f=%f\n", f);
+    f=0; errno=0; r=psscanf_s("+.5", "%f", &f); e=errno;
+    ok(r == 1, "n-floatplusdot ret=%d\n", r); ok(e == 0, "n-floatplusdot errno=%d\n", e); ok(f == 0.5f, "n-floatplusdot f=%f\n", f);
 
     x=y=0; errno=0; r=psnwscanf_s(L"12 34",2,L"%d %d",&x,&y); e=errno;
     ok(r == 1, "lw-cut ret=%d\n", r); ok(e == 0, "lw-cut errno=%d\n", e); ok(x == 12 && y == 0, "lw-cut values=%d,%d\n", x, y);
@@ -207,6 +215,14 @@ START_TEST(secure_scanf)
     ok(r == 2, "w-floatexpsign ret=%d\n", r); ok(e == 0, "w-floatexpsign errno=%d\n", e); ok(f == 1.0f, "w-floatexpsign f=%f\n", f); shapew("w-floatexpsign",w);
     f=9; errno=0; r=pswscanf_s(L"abc", L"%f", &f); e=errno;
     ok(r == 0, "w-floatbad ret=%d\n", r); ok(e == 0, "w-floatbad errno=%d\n", e); ok(f == 9, "w-floatbad value=%f\n", f);
+    f=9; errno=0; r=pswscanf_s(L"+x", L"%f", &f); e=errno;
+    ok(r == 0, "w-floatplusbad ret=%d\n", r); ok(e == 0, "w-floatplusbad errno=%d\n", e); ok(f == 9, "w-floatplusbad f=%f\n", f);
+    f=9; errno=0; r=pswscanf_s(L".x", L"%f", &f); e=errno;
+    ok(r == 0, "w-floatdotbad ret=%d\n", r); ok(e == 0, "w-floatdotbad errno=%d\n", e); ok(f == 9, "w-floatdotbad f=%f\n", f);
+    f=9; errno=0; r=pswscanf_s(L"-.x", L"%f", &f); e=errno;
+    ok(r == 0, "w-floatsigndotbad ret=%d\n", r); ok(e == 0, "w-floatsigndotbad errno=%d\n", e); ok(f == 9, "w-floatsigndotbad f=%f\n", f);
+    f=0; errno=0; r=pswscanf_s(L"+.5", L"%f", &f); e=errno;
+    ok(r == 1, "w-floatplusdot ret=%d\n", r); ok(e == 0, "w-floatplusdot errno=%d\n", e); ok(f == 0.5f, "w-floatplusdot f=%f\n", f);
 
     x=7; errno=0; r=psnscanf_s("1",0,"%d",&x); e=errno;
     ok(r == EOF, "ln-zero ret=%d\n", r); ok(e == 0, "ln-zero errno=%d\n", e); ok(x == 7, "ln-zero x=%d\n", x);
