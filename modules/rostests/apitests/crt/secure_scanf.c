@@ -309,6 +309,23 @@ START_TEST(secure_scanf)
     fillw(w); errno=0; r=pswscanf_s(L"abcd", L"%[c-a]", w, (unsigned)8); e=errno;
     ok(r == 1, "w-setrevrange ret=%d\n", r); ok(e == 0, "w-setrevrange errno=%d\n", e); ok(!wcscmp(w,L"abc"), "w-setrevrange differs\n"); shapew("w-setrevrange",w);
 
+    x=0; errno=0; r=psscanf_s("%7", "%%%d", &x); e=errno;
+    ok(r == 1, "n-pctmatch ret=%d\n", r); ok(e == 0, "n-pctmatch errno=%d\n", e); ok(x == 7, "n-pctmatch x=%d\n", x);
+    x=0; errno=0; r=psscanf_s("x7", "%%%d", &x); e=errno;
+    ok(r == 0, "n-pctmiss ret=%d\n", r); ok(e == 0, "n-pctmiss errno=%d\n", e); ok(x == 0, "n-pctmiss x=%d\n", x);
+    x=0; errno=0; r=psscanf_s(" %7", "%%%d", &x); e=errno;
+    ok(r == 0, "n-pctspace ret=%d\n", r); ok(e == 0, "n-pctspace errno=%d\n", e); ok(x == 0, "n-pctspace x=%d\n", x);
+    x=0; errno=0; r=psscanf_s(" q7", "%q%d", &x); e=errno;
+    ok(r == 1, "n-invalidqspace ret=%d\n", r); ok(e == 0, "n-invalidqspace errno=%d\n", e); ok(x == 7, "n-invalidqspace x=%d\n", x);
+    x=0; errno=0; r=psscanf_s(" ", "%q%d", &x); e=errno;
+    ok(r == EOF, "n-invalidqeof ret=%d\n", r); ok(e == 0, "n-invalidqeof errno=%d\n", e); ok(x == 0, "n-invalidqeof x=%d\n", x);
+    x=0; errno=0; r=psscanf_s(" ", "%%%d", &x); e=errno;
+    ok(r == 0, "n-pcteof ret=%d\n", r); ok(e == 0, "n-pcteof errno=%d\n", e); ok(x == 0, "n-pcteof x=%d\n", x);
+    x=0; errno=0; r=pswscanf_s(L" %7", L"%%%d", &x); e=errno;
+    ok(r == 0, "w-pctspace ret=%d\n", r); ok(e == 0, "w-pctspace errno=%d\n", e); ok(x == 0, "w-pctspace x=%d\n", x);
+    x=0; errno=0; r=pswscanf_s(L" ", L"%q%d", &x); e=errno;
+    ok(r == 0, "w-invalidqeof ret=%d\n", r); ok(e == 0, "w-invalidqeof errno=%d\n", e); ok(x == 0, "w-invalidqeof x=%d\n", x);
+
     x=7; errno=0; r=psnscanf_s("1",1,NULL,&x); e=errno;
     ok(r == EOF, "ln-nullfmt ret=%d\n", r); ok(e == EINVAL, "ln-nullfmt errno=%d\n", e); ok(x == 7, "ln-nullfmt x=%d\n", x);
     x=7; errno=0; r=psnwscanf_s(L"1",1,NULL,&x); e=errno;
