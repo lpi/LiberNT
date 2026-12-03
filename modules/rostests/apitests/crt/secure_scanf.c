@@ -7,6 +7,7 @@
 
 #include <apitest.h>
 #include <errno.h>
+#include <float.h>
 #include <string.h>
 #include <wchar.h>
 
@@ -244,6 +245,70 @@ START_TEST(secure_scanf)
     ok(r == 2, "ln-floatnul ret=%d\n", r); ok(e == 0, "ln-floatnul errno=%d\n", e); ok(f == 1.5f, "ln-floatnul f=%f\n", f); shape8("ln-floatnul",d);
     f=7; fillw(w); errno=0; r=psnwscanf_s(floatnulw,5,L"%f%c",&f,w,(unsigned)1); e=errno;
     ok(r == 2, "lw-floatnul ret=%d\n", r); ok(e == 0, "lw-floatnul errno=%d\n", e); ok(f == 1.5f, "lw-floatnul f=%f\n", f); shapew("lw-floatnul",w);
+    fill8(d); f=9; errno=0; r=psscanf_s("infx", "%f%c", &f, d, (unsigned)1); e=errno;
+    ok(r == 0, "n-floatinf ret=%d\n", r); ok(e == 0, "n-floatinf errno=%d\n", e); ok(f == 9, "n-floatinf f=%f\n", f); shape8("n-floatinf",d);
+    fill8(d); f=9; errno=0; r=psscanf_s("infinityx", "%f%c", &f, d, (unsigned)1); e=errno;
+    ok(r == 0, "n-floatinfinity ret=%d\n", r); ok(e == 0, "n-floatinfinity errno=%d\n", e); ok(f == 9, "n-floatinfinity f=%f\n", f); shape8("n-floatinfinity",d);
+    fill8(d); f=9; errno=0; r=psscanf_s("nanx", "%f%c", &f, d, (unsigned)1); e=errno;
+    ok(r == 0, "n-floatnan ret=%d\n", r); ok(e == 0, "n-floatnan errno=%d\n", e); ok(f == 9, "n-floatnan f=%f\n", f); shape8("n-floatnan",d);
+    fill8(d); f=9; errno=0; r=psscanf_s("-infx", "%f%c", &f, d, (unsigned)1); e=errno;
+    ok(r == 0, "n-floatneginf ret=%d\n", r); ok(e == 0, "n-floatneginf errno=%d\n", e); ok(f == 9, "n-floatneginf f=%f\n", f); shape8("n-floatneginf",d);
+    fill8(d); f=9; errno=0; r=psscanf_s("0x1p2x", "%f%c", &f, d, (unsigned)1); e=errno;
+    ok(r == 2, "n-hexfloat ret=%d\n", r); ok(e == 0, "n-hexfloat errno=%d\n", e); ok(f == 0.0f, "n-hexfloat f=%f\n", f); shape8("n-hexfloat",d);
+    x=0; f=9; errno=0; r=psscanf_s("0x1p2", "%f%n", &f, &x); e=errno;
+    ok(r == 1, "n-hexfloatcount ret=%d\n", r); ok(e == 0, "n-hexfloatcount errno=%d\n", e); ok(f == 0.0f && x == 1, "n-hexfloatcount values=%f,%d\n", f, x);
+    f=0; errno=0; r=psscanf_s("1.5", "%a", &f); e=errno;
+    ok(r == 0, "n-scanfa ret=%d\n", r); ok(e == EINVAL, "n-scanfa errno=%d\n", e); ok(f == 0.0f, "n-scanfa f=%f\n", f);
+
+    fill8(d); errno=0; r=psscanf_s("aX", "%a%c", d, (unsigned)1); e=errno;
+    ok(r == 1, "n-invalida-match ret=%d\n", r); ok(e == 0, "n-invalida-match errno=%d\n", e); ok((unsigned char)d[0] == 'X', "n-invalida-match byte=%02x\n", (unsigned char)d[0]);
+    x=0; errno=0; r=psscanf_s("q7", "%q%d", &x); e=errno;
+    ok(r == 1, "n-invalidq-match ret=%d\n", r); ok(e == 0, "n-invalidq-match errno=%d\n", e); ok(x == 7, "n-invalidq-match x=%d\n", x);
+    x=0; errno=0; r=psscanf_s("x7", "%q%d", &x); e=errno;
+    ok(r == 0, "n-invalidq-miss ret=%d\n", r); ok(e == EINVAL, "n-invalidq-miss errno=%d\n", e); ok(x == 0, "n-invalidq-miss x=%d\n", x);
+
+    fill8(d); x=7; errno=0; r=psscanf_s("0xg", "%i%c", &x, d, (unsigned)1); e=errno;
+    ok(r == 0, "n-int0xi ret=%d\n", r); ok(e == 0, "n-int0xi errno=%d\n", e); ok(x == 7, "n-int0xi x=%d\n", x); shape8("n-int0xi",d);
+    fill8(d); x=7; errno=0; r=psscanf_s("0xg", "%x%c", &x, d, (unsigned)1); e=errno;
+    ok(r == 0, "n-int0xx ret=%d\n", r); ok(e == 0, "n-int0xx errno=%d\n", e); ok(x == 7, "n-int0xx x=%d\n", x); shape8("n-int0xx",d);
+    fill8(d); x=7; errno=0; r=psscanf_s("-0xg", "%i%c", &x, d, (unsigned)1); e=errno;
+    ok(r == 0, "n-intneg0x ret=%d\n", r); ok(e == 0, "n-intneg0x errno=%d\n", e); ok(x == 7, "n-intneg0x x=%d\n", x); shape8("n-intneg0x",d);
+    x=7; y=0; errno=0; r=psscanf_s("0x", "%i%n", &x, &y); e=errno;
+    ok(r == EOF, "n-int0xend ret=%d\n", r); ok(e == 0, "n-int0xend errno=%d\n", e); ok(x == 7 && y == 0, "n-int0xend values=%d,%d\n", x, y);
+    fill8(d); x=7; errno=0; r=psscanf_s("0xg", "%2i%c", &x, d, (unsigned)1); e=errno;
+    ok(r == 0, "n-int0xw2 ret=%d\n", r); ok(e == 0, "n-int0xw2 errno=%d\n", e); ok(x == 7, "n-int0xw2 x=%d\n", x); shape8("n-int0xw2",d);
+    fill8(d); x=7; errno=0; r=psscanf_s("0xg", "%3i%c", &x, d, (unsigned)1); e=errno;
+    ok(r == 0, "n-int0xw3 ret=%d\n", r); ok(e == 0, "n-int0xw3 errno=%d\n", e); ok(x == 7, "n-int0xw3 x=%d\n", x); shape8("n-int0xw3",d);
+
+    fill8(d); errno=0; r=psscanf_s("abcd", "%[a-c]", d, (unsigned)8); e=errno;
+    ok(r == 1, "n-setrange ret=%d\n", r); ok(e == 0, "n-setrange errno=%d\n", e); ok(!strcmp(d,"abc"), "n-setrange out=%s\n", d); shape8("n-setrange",d);
+    fill8(d); errno=0; r=psscanf_s("abcd", "%[c-a]", d, (unsigned)8); e=errno;
+    ok(r == 1, "n-setrevrange ret=%d\n", r); ok(e == 0, "n-setrevrange errno=%d\n", e); ok(!strcmp(d,"abc"), "n-setrevrange out=%s\n", d); shape8("n-setrevrange",d);
+
+    x=7; errno=0; r=psscanf_s("+", "%d", &x); e=errno;
+    ok(r == EOF, "n-intsignend ret=%d\n", r); ok(e == 0, "n-intsignend errno=%d\n", e); ok(x == 7, "n-intsignend x=%d\n", x);
+    x=7; errno=0; r=psscanf_s("-", "%d", &x); e=errno;
+    ok(r == EOF, "n-intnegend ret=%d\n", r); ok(e == 0, "n-intnegend errno=%d\n", e); ok(x == 7, "n-intnegend x=%d\n", x);
+    x=7; errno=0; r=psscanf_s("0x", "%x", &x); e=errno;
+    ok(r == EOF, "n-inthexend ret=%d\n", r); ok(e == 0, "n-inthexend errno=%d\n", e); ok(x == 7, "n-inthexend x=%d\n", x);
+    x=7; errno=0; r=psscanf_s("+x", "%d", &x); e=errno;
+    ok(r == 0, "n-intsignbad ret=%d\n", r); ok(e == 0, "n-intsignbad errno=%d\n", e); ok(x == 7, "n-intsignbad x=%d\n", x);
+
+    fillw(w); f=9; errno=0; r=pswscanf_s(L"infx", L"%f%c", &f, w, (unsigned)1); e=errno;
+    ok(r == 0, "w-floatinf ret=%d\n", r); ok(e == 0, "w-floatinf errno=%d\n", e); ok(f == 9, "w-floatinf f=%f\n", f); shapew("w-floatinf",w);
+    fillw(w); f=9; errno=0; r=pswscanf_s(L"0x1p2x", L"%f%c", &f, w, (unsigned)1); e=errno;
+    ok(r == 2, "w-hexfloat ret=%d\n", r); ok(e == 0, "w-hexfloat errno=%d\n", e); ok(f == 0.0f, "w-hexfloat f=%f\n", f); shapew("w-hexfloat",w);
+    fillw(w); x=7; errno=0; r=pswscanf_s(L"0xg", L"%i%c", &x, w, (unsigned)1); e=errno;
+    ok(r == 0, "w-int0xi ret=%d\n", r); ok(e == 0, "w-int0xi errno=%d\n", e); ok(x == 7, "w-int0xi x=%d\n", x); shapew("w-int0xi",w);
+    x=7; y=0; errno=0; r=pswscanf_s(L"0x", L"%i%n", &x, &y); e=errno;
+    ok(r == 0, "w-int0xend ret=%d\n", r); ok(e == 0, "w-int0xend errno=%d\n", e); ok(x == 7 && y == 0, "w-int0xend values=%d,%d\n", x, y);
+    x=7; errno=0; r=pswscanf_s(L"+", L"%d", &x); e=errno;
+    ok(r == 0, "w-intsignend ret=%d\n", r); ok(e == 0, "w-intsignend errno=%d\n", e); ok(x == 7, "w-intsignend x=%d\n", x);
+    fillw(w); errno=0; r=pswscanf_s(L"abcd", L"%[a-c]", w, (unsigned)8); e=errno;
+    ok(r == 1, "w-setrange ret=%d\n", r); ok(e == 0, "w-setrange errno=%d\n", e); ok(!wcscmp(w,L"abc"), "w-setrange differs\n"); shapew("w-setrange",w);
+    fillw(w); errno=0; r=pswscanf_s(L"abcd", L"%[c-a]", w, (unsigned)8); e=errno;
+    ok(r == 1, "w-setrevrange ret=%d\n", r); ok(e == 0, "w-setrevrange errno=%d\n", e); ok(!wcscmp(w,L"abc"), "w-setrevrange differs\n"); shapew("w-setrevrange",w);
+
     x=7; errno=0; r=psnscanf_s("1",1,NULL,&x); e=errno;
     ok(r == EOF, "ln-nullfmt ret=%d\n", r); ok(e == EINVAL, "ln-nullfmt errno=%d\n", e); ok(x == 7, "ln-nullfmt x=%d\n", x);
     x=7; errno=0; r=psnwscanf_s(L"1",1,NULL,&x); e=errno;
