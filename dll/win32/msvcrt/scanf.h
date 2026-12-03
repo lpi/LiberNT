@@ -173,7 +173,9 @@ struct _STRTOD_NAME_(strtod_scanf_ctx) {
     int fetched;
     int input_limited;
     int cur;
-    int unget;
+    int back;
+    unsigned int stored;
+    wchar_t pushback[16];
     BOOL err;
 };
 
@@ -189,13 +191,15 @@ static wchar_t _STRTOD_NAME_(strtod_scanf_get)(void *ctx)
         }
         return WEOF;
     }
-    if (context->unget != _EOF_) {
-        context->cur = context->unget;
-        context->unget = _EOF_;
+    if (context->back) {
+        context->cur = context->pushback[(context->stored - context->back) % 16];
+        context->back--;
     } else {
         context->cur = _GETC_FUNC_(context->file);
         context->fetched++;
         if (context->cur == _EOF_) return WEOF;
+        context->pushback[context->stored % 16] = context->cur;
+        context->stored++;
     }
 
     if (context->length > 0) context->length--;
@@ -207,13 +211,14 @@ static void _STRTOD_NAME_(strtod_scanf_unget)(void *ctx)
 {
     struct _STRTOD_NAME_(strtod_scanf_ctx) *context = ctx;
 
-    if (context->length >= 0) context->length++;
-    context->read--;
-    if (context->unget != _EOF_ || context->cur == _EOF_) {
+    if (context->read <= 0 || context->back >= 16 || context->cur == _EOF_) {
         context->err = TRUE;
         return;
     }
-    context->unget = context->cur;
+    if (context->length >= 0) context->length++;
+    context->read--;
+    context->back++;
+    context->cur = context->pushback[(context->stored - context->back) % 16];
 }
 #endif
 
@@ -438,7 +443,9 @@ _FUNCTION_ {
                         nch = _GETC_(file);
                     if (nch == _EOF_)
                         break;
-                    ctx.unget = nch;
+                    ctx.pushback[0] = nch;
+                    ctx.stored = 1;
+                    ctx.back = 1;
 #ifdef STRING
                     ctx.file = file;
 #endif
