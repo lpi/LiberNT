@@ -790,6 +790,13 @@ struct fileloader
     IDWriteFontFileLoader *loader;
 };
 
+enum system_fontset_kind
+{
+    SYSTEM_FONTSET_LEGACY,
+    SYSTEM_FONTSET_LOCAL,
+    SYSTEM_FONTSET_COUNT,
+};
+
 struct dwritefactory
 {
     IDWriteFactory7 IDWriteFactory7_iface;
@@ -801,12 +808,8 @@ struct dwritefactory
     IDWriteGdiInterop1 *gdiinterop;
     IDWriteFontFallback1 *fallback;
 
-    struct
-    {
-        FILETIME timestamp;
-        struct dwrite_fontset_entry **entries;
-        unsigned int count;
-    } system_set;
+    FILETIME system_set_timestamp;
+    IDWriteFontSet4 *system_sets[SYSTEM_FONTSET_COUNT];
 
     IDWriteFontFileLoader *localfontfileloader;
     struct list localfontfaces;
@@ -845,9 +848,14 @@ static void factory_cleanup_fontset(struct dwritefactory *factory)
 {
     unsigned int i;
 
-    for (i = 0; i < factory->system_set.count; ++i)
-        release_fontset_entry(factory->system_set.entries[i]);
-    memset(&factory->system_set, 0, sizeof(factory->system_set));
+    for (i = 0; i < ARRAY_SIZE(factory->system_sets); ++i)
+    {
+        if (factory->system_sets[i])
+        {
+            fontset_release_cached_set(factory->system_sets[i]);
+            factory->system_sets[i] = NULL;
+        }
+    }
 }
 
 static void release_dwritefactory(struct dwritefactory *factory)
@@ -1901,11 +1909,9 @@ static HRESULT factory_create_system_fontset(struct dwritefactory *factory, cons
 {
     IDWriteFontSetBuilder2 *builder;
     unsigned int i, j, count;
+    IDWriteFontSet4 *fontset;
     WCHAR **paths;
     HRESULT hr;
-
-    factory_cleanup_fontset(factory);
-    factory->system_set.timestamp = *timestamp;
 
     if (FAILED(hr = create_fontset_builder(&factory->IDWriteFactory7_iface, TRUE, &builder))) return hr;
 
@@ -1930,16 +1936,22 @@ static HRESULT factory_create_system_fontset(struct dwritefactory *factory, cons
         free(paths);
     }
 
-    hr = fontset_builder_get_entries(builder, &factory->system_set.entries, &factory->system_set.count);
+    hr = fontset_builder_create_cached_set(builder, &fontset);
     IDWriteFontSetBuilder2_Release(builder);
+    if (SUCCEEDED(hr))
+    {
+        factory_cleanup_fontset(factory);
+        factory->system_set_timestamp = *timestamp;
+        factory->system_sets[SYSTEM_FONTSET_LEGACY] = fontset;
+    }
 
     return hr;
 }
 
-HRESULT create_system_fontset(IDWriteFactory7 *factory_iface, REFIID riid, void **obj)
+HRESULT get_system_fontset(IDWriteFactory7 *iface, BOOL local_only, REFIID riid, void **obj)
 {
-    struct dwritefactory *factory = impl_from_IDWriteFactory7(factory_iface);
-    IDWriteFontSet *fontset;
+    struct dwritefactory *factory = impl_from_IDWriteFactory7(iface);
+    enum system_fontset_kind kind = local_only ? SYSTEM_FONTSET_LOCAL : SYSTEM_FONTSET_LEGACY;
     FILETIME timestamp;
     HRESULT hr = S_OK;
 
@@ -1949,23 +1961,16 @@ HRESULT create_system_fontset(IDWriteFactory7 *factory_iface, REFIID riid, void 
 
     EnterCriticalSection(&factory->cs);
 
-    if (CompareFileTime(&timestamp, &factory->system_set.timestamp) > 0)
+    if (!factory->system_sets[SYSTEM_FONTSET_LEGACY] || CompareFileTime(&timestamp, &factory->system_set_timestamp) > 0)
         hr = factory_create_system_fontset(factory, &timestamp);
 
+    if (SUCCEEDED(hr) && !factory->system_sets[kind])
+        hr = fontset_clone_cached_set(factory->system_sets[SYSTEM_FONTSET_LEGACY], &factory->system_sets[kind]);
+
     if (SUCCEEDED(hr))
-    {
-        hr = fontset_create_from_set(factory_iface, factory->system_set.entries,
-                factory->system_set.count, TRUE, &fontset);
-    }
+        hr = IDWriteFontSet4_QueryInterface(factory->system_sets[kind], riid, obj);
 
     LeaveCriticalSection(&factory->cs);
-
-    if (SUCCEEDED(hr))
-    {
-        hr = IDWriteFontSet_QueryInterface(fontset, riid, obj);
-        IDWriteFontSet_Release(fontset);
-    }
-
     return hr;
 }
 
@@ -1973,7 +1978,7 @@ static HRESULT WINAPI dwritefactory3_GetSystemFontSet(IDWriteFactory7 *iface, ID
 {
     TRACE("%p, %p.\n", iface, fontset);
 
-    return create_system_fontset(iface, &IID_IDWriteFontSet, (void **)fontset);
+    return get_system_fontset(iface, FALSE, &IID_IDWriteFontSet, (void **)fontset);
 }
 
 static HRESULT WINAPI dwritefactory3_CreateFontSetBuilder(IDWriteFactory7 *iface, IDWriteFontSetBuilder **builder)
@@ -2160,7 +2165,7 @@ static HRESULT WINAPI dwritefactory6_GetSystemFontSet(IDWriteFactory7 *iface, BO
     if (include_downloadable)
         FIXME("Downloadable fonts are not supported.\n");
 
-    return create_system_fontset(iface, &IID_IDWriteFontSet1, (void **)fontset);
+    return get_system_fontset(iface, !include_downloadable, &IID_IDWriteFontSet1, (void **)fontset);
 }
 
 static HRESULT WINAPI dwritefactory6_GetSystemFontCollection(IDWriteFactory7 *iface, BOOL include_downloadable,
@@ -2230,7 +2235,7 @@ static HRESULT WINAPI dwritefactory7_GetSystemFontSet(IDWriteFactory7 *iface, BO
     if (include_downloadable)
         FIXME("Downloadable fonts are not supported.\n");
 
-    return create_system_fontset(iface, &IID_IDWriteFontSet2, (void **)fontset);
+    return get_system_fontset(iface, !include_downloadable, &IID_IDWriteFontSet2, (void **)fontset);
 }
 
 static HRESULT WINAPI dwritefactory7_GetSystemFontCollection(IDWriteFactory7 *iface, BOOL include_downloadable,
