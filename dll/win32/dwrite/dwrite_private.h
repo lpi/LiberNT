@@ -409,6 +409,8 @@ extern HRESULT create_font_collection_from_set(IDWriteFactory7 *factory, IDWrite
 extern HRESULT get_system_fontset(IDWriteFactory7 *factory, BOOL local_only, REFIID riid, void **obj);
 
 extern void release_fontset_entry(struct dwrite_fontset_entry *);
+extern HRESULT fontset_builder_add_font_file(IDWriteFontSetBuilder2 *iface, const WCHAR *filepath,
+        DWRITE_FONT_SOURCE_TYPE source_type);
 extern HRESULT fontset_builder_create_cached_set(IDWriteFontSetBuilder2 *iface, IDWriteFontSet4 **ret);
 extern HRESULT fontset_clone_cached_set(IDWriteFontSet4 *iface, IDWriteFontSet4 **ret);
 extern void fontset_release_cached_set(IDWriteFontSet4 *iface);
