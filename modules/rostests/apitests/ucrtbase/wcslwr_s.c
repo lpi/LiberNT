@@ -1,6 +1,6 @@
 /*
  * PROJECT:     LiberNT API tests
- * LICENSE:     See COPYING in the top-level directory
+ * LICENSE:     GPL-2.0-or-later (https://spdx.org/licenses/GPL-2.0-or-later)
  * PURPOSE:     Cover secure wide lowercase conversion validation
  * COPYRIGHT:   Copyright 2026 Li Pi <lpi@outlook.com>
  */
