@@ -1180,13 +1180,18 @@ static HRESULT WINAPI dwritefontface_GetDesignGlyphMetrics(IDWriteFontFace5 *ifa
         UINT16 const *glyphs, UINT32 glyph_count, DWRITE_GLYPH_METRICS *ret, BOOL is_sideways)
 {
     struct dwrite_fontface *fontface = impl_from_IDWriteFontFace5(iface);
+    HRESULT hr;
 
     TRACE("%p, %p, %u, %p, %d.\n", iface, glyphs, glyph_count, ret, is_sideways);
 
     if (is_sideways)
         FIXME("sideways metrics are not supported.\n");
 
-    return fontface_get_design_glyph_metrics(fontface, glyphs, glyph_count, ret, FALSE, NULL);
+    hr = fontface_get_design_glyph_metrics(fontface, glyphs, glyph_count, ret, FALSE, NULL);
+    if (SUCCEEDED(hr) && glyph_count && (fontface->glyph_image_formats & DWRITE_GLYPH_IMAGE_FORMATS_TRUETYPE) &&
+            (is_sideways || !(fontface->simulations & DWRITE_FONT_SIMULATIONS_OBLIQUE)))
+        opentype_get_static_glyph_bearings(fontface, glyphs, glyph_count, ret);
+    return hr;
 }
 
 static HRESULT WINAPI dwritefontface_GetGlyphIndices(IDWriteFontFace5 *iface, UINT32 const *codepoints,
