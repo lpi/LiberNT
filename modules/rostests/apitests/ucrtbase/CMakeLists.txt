@@ -206,6 +206,7 @@ list(APPEND SOURCE
     makepath_s.c
     wcschr.c
     wcscat_s.c
+    secure_dupenv.c
     testlist.c
     _mbctohira_l.c
 )
