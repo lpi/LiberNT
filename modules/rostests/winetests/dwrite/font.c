@@ -9358,9 +9358,14 @@ static void check_sideways_advances(IDWriteFactory6 *factory, IDWriteFontResourc
                             bold, sideways, hr);
                     if (SUCCEEDED(hr))
                         for (i = 0; i < ARRAY_SIZE(metrics); ++i)
+                        {
                             ok(metrics[i].verticalOriginY == origins[i],
                                     "Fallback affine GDI vertical origin %u/%u/%u was %d, expected %d.\n",
                                     bold, sideways, i, metrics[i].verticalOriginY, origins[i]);
+                            ok(metrics[i].advanceHeight == design_advances[variant][i] + 20 * bold,
+                                    "Fallback affine GDI advance height %u/%u/%u was %u, expected %u.\n",
+                                    bold, sideways, i, metrics[i].advanceHeight, design_advances[variant][i] + 20 * bold);
+                        }
                 }
             }
 
@@ -9413,10 +9418,16 @@ static void check_sideways_advances(IDWriteFactory6 *factory, IDWriteFontResourc
                                 bold, sideways, transform, hr);
                         if (SUCCEEDED(hr))
                             for (i = 0; i < ARRAY_SIZE(metrics); ++i)
+                            {
                                 ok(metrics[i].verticalOriginY == vertical_origins[i] + 20 * bold,
                                         "Affine GDI vertical origin %u/%u/%u/%u was %d, expected %d.\n",
                                         bold, sideways, transform, i, metrics[i].verticalOriginY,
                                         vertical_origins[i] + 20 * bold);
+                                ok(metrics[i].advanceHeight == design_advances[variant][i] + 20 * bold,
+                                        "Affine GDI advance height %u/%u/%u/%u was %u, expected %u.\n",
+                                        bold, sideways, transform, i, metrics[i].advanceHeight,
+                                        design_advances[variant][i] + 20 * bold);
+                            }
                     }
                 }
             }
