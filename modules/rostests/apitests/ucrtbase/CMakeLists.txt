@@ -157,6 +157,8 @@ list(APPEND SOURCE
     mbtowc.c
     splitpath_s.c
     strncat_s.c
+    strnset_s.c
+    strset_s.c
     wcstombs_s.c
     ../crt/sqrt.c
     _mbtowc_l.c
