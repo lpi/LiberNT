@@ -1126,7 +1126,7 @@ static UINT16 WINAPI dwritefontface_GetGlyphCount(IDWriteFontFace5 *iface)
     return count;
 }
 
-static HRESULT fontface_get_design_glyph_metrics(struct dwrite_fontface *fontface,
+HRESULT fontface_get_design_glyph_metrics(struct dwrite_fontface *fontface,
         UINT16 const *glyphs, UINT32 glyph_count, DWRITE_GLYPH_METRICS *ret, BOOL gdi_compatible)
 {
     struct get_design_glyph_metrics_params params;
@@ -1159,8 +1159,9 @@ static HRESULT fontface_get_design_glyph_metrics(struct dwrite_fontface *fontfac
         {
             INT32 bearing_offset = ret[i].topSideBearing - metrics.gdi_top_side_bearing;
 
-            if (!ret[i].advanceHeight)
+            if (!metrics.gdi_advance_height)
                 bearing_offset = ret[i].verticalOriginY - (INT32)fontface->typo_metrics.ascent;
+            ret[i].advanceHeight = metrics.gdi_advance_height;
             ret[i].bottomSideBearing += bearing_offset;
             ret[i].topSideBearing = metrics.gdi_top_side_bearing;
             ret[i].verticalOriginY = fontface->typo_metrics.ascent;
@@ -1428,16 +1429,17 @@ static UINT32 fontface_get_design_bold_adjustment(const struct dwrite_fontface *
 }
 
 static HRESULT fontface_get_vertical_design_advance(struct dwrite_fontface *fontface, UINT16 glyph,
-        BOOL bold, UINT32 *advance)
+        BOOL natural, UINT32 *advance)
 {
     DWRITE_GLYPH_METRICS metrics;
     HRESULT hr;
 
-    hr = IDWriteFontFace5_GetDesignGlyphMetrics(&fontface->IDWriteFontFace5_iface, &glyph, 1, &metrics, FALSE);
+    hr = fontface_get_design_glyph_metrics(fontface, &glyph, 1, &metrics, !natural);
     if (FAILED(hr)) return hr;
 
     *advance = metrics.advanceHeight;
-    if (bold && *advance) *advance += fontface_get_design_bold_adjustment(fontface);
+    if (natural && *advance && !(fontface->glyph_image_formats & DWRITE_GLYPH_IMAGE_FORMATS_TRUETYPE))
+        *advance += fontface_get_design_bold_adjustment(fontface);
     return S_OK;
 }
 
