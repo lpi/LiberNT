@@ -1200,7 +1200,7 @@ static HRESULT WINAPI dwritefontface_GetDesignGlyphMetrics(IDWriteFontFace5 *ifa
 
     hr = fontface_get_design_glyph_metrics(fontface, glyphs, glyph_count, ret, FALSE, NULL);
     if (SUCCEEDED(hr) && glyph_count && (fontface->glyph_image_formats & DWRITE_GLYPH_IMAGE_FORMATS_TRUETYPE))
-        opentype_get_static_glyph_metrics(fontface, glyphs, glyph_count, is_sideways, ret, NULL);
+        opentype_adjust_design_glyph_metrics(fontface, glyphs, glyph_count, is_sideways, ret, NULL);
     return hr;
 }
 
@@ -1858,7 +1858,7 @@ static HRESULT WINAPI dwritefontface1_GetDesignGlyphAdvances(IDWriteFontFace5 *i
     LeaveCriticalSection(&fontface->cs);
 
     if (glyph_count && (fontface->glyph_image_formats & DWRITE_GLYPH_IMAGE_FORMATS_TRUETYPE))
-        opentype_get_static_glyph_metrics(fontface, glyphs, glyph_count, FALSE, NULL, advances);
+        opentype_adjust_design_glyph_metrics(fontface, glyphs, glyph_count, FALSE, NULL, advances);
 
     return S_OK;
 }
