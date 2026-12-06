@@ -18,6 +18,9 @@ list(APPEND SOURCE
     C99Math.c
     memset.c
     wcsupr_s.c
+    strlwr_s.c
+    strupr_s.c
+    wcslwr_s.c
     complex_math.c
     unexpected_handler.c
     cbrt.c

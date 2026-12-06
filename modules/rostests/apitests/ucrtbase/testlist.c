@@ -7,6 +7,9 @@ extern void func__ismbchira_l(void);
 extern void func_C99Math(void);
 extern void func_memset(void);
 extern void func_wcsupr_s(void);
+extern void func_strlwr_s(void);
+extern void func_strupr_s(void);
+extern void func_wcslwr_s(void);
 extern void func_cbrt(void);
 extern void func__wcslwr_s_l(void);
 extern void func_iswblank(void);
@@ -212,6 +215,9 @@ const struct test winetest_testlist[] =
     { "C99Math", func_C99Math },
     { "memset", func_memset },
     { "wcsupr_s", func_wcsupr_s },
+    { "strlwr_s", func_strlwr_s },
+    { "strupr_s", func_strupr_s },
+    { "wcslwr_s", func_wcslwr_s },
     { "cbrt", func_cbrt },
     { "_wcslwr_s_l", func__wcslwr_s_l },
     { "iswblank", func_iswblank },
