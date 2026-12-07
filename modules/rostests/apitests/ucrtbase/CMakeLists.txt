@@ -211,6 +211,7 @@ list(APPEND SOURCE
     stdio_buffering.c
     stdio_file_reopen.c
     stdio_open_close.c
+    stdio_file_management.c
     wcschr.c
     wcscat_s.c
     testlist.c
