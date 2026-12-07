@@ -207,6 +207,7 @@ list(APPEND SOURCE
     stdio_position.c
     stdio_block_transfer.c
     stdio_character_transfer.c
+    stdio_wide_transfer.c
     wcschr.c
     wcscat_s.c
     testlist.c
