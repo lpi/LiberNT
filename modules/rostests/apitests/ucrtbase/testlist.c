@@ -16,6 +16,7 @@ extern void func_stdio_format_out(void);
 extern void func_stdio_format_in(void);
 extern void func_stdio_wformat_out(void);
 extern void func_stdio_wformat_in(void);
+extern void func_stdio_vformat_in(void);
 extern void func__ismbchira_l(void);
 extern void func_C99Math(void);
 extern void func_memset(void);
@@ -435,5 +436,6 @@ const struct test winetest_testlist[] =
     { "stdio_format_in", func_stdio_format_in },
     { "stdio_wformat_out", func_stdio_wformat_out },
     { "stdio_wformat_in", func_stdio_wformat_in },
+    { "stdio_vformat_in", func_stdio_vformat_in },
     { 0, 0 }
 };
