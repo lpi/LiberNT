@@ -218,6 +218,7 @@ list(APPEND SOURCE
     stdio_wformat_out.c
     stdio_wformat_in.c
     stdio_vformat_in.c
+    stdio_vformat_out.c
     wcschr.c
     wcscat_s.c
     testlist.c
