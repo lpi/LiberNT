@@ -206,6 +206,7 @@ list(APPEND SOURCE
     makepath_s.c
     stdio_position.c
     stdio_block_transfer.c
+    stdio_character_transfer.c
     wcschr.c
     wcscat_s.c
     testlist.c
