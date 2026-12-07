@@ -3,6 +3,7 @@
 #define STANDALONE
 #include <wine/test.h>
 
+extern void func_stdio_position(void);
 extern void func__ismbchira_l(void);
 extern void func_C99Math(void);
 extern void func_memset(void);
@@ -409,5 +410,6 @@ const struct test winetest_testlist[] =
     { "makepath_s", func_makepath_s },
     { "complex_math", func_complex_math },
     { "unexpected_handler", func_unexpected_handler },
+    { "stdio_position", func_stdio_position },
     { 0, 0 }
 };
