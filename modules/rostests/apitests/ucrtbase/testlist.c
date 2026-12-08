@@ -35,6 +35,7 @@ extern void func__ismbchira_l(void);
 extern void func_C99Math(void);
 extern void func_memory_casecmp(void);
 extern void func_lowio_get_osfhandle(void);
+extern void func_lowio_open_osfhandle(void);
 extern void func_string_casecmp(void);
 extern void func_string_ncasecmp(void);
 extern void func_memset(void);
@@ -366,6 +367,7 @@ const struct test winetest_testlist[] =
     { "C99Math", func_C99Math },
     { "memory_casecmp", func_memory_casecmp },
     { "lowio_get_osfhandle", func_lowio_get_osfhandle },
+    { "lowio_open_osfhandle", func_lowio_open_osfhandle },
     { "string_casecmp", func_string_casecmp },
     { "string_ncasecmp", func_string_ncasecmp },
     { "memset", func_memset },

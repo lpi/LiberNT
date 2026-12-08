@@ -18,6 +18,7 @@ list(APPEND SOURCE
     C99Math.c
     memory_casecmp.c
     lowio_get_osfhandle.c
+    lowio_open_osfhandle.c
     string_casecmp.c
     string_ncasecmp.c
     mbstring_search.c
