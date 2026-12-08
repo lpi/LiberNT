@@ -18,6 +18,7 @@ list(APPEND SOURCE
     C99Math.c
     memory_casecmp.c
     time_tz_globals.c
+    time_tzname_get.c
     string_casecmp.c
     string_ncasecmp.c
     mbstring_search.c

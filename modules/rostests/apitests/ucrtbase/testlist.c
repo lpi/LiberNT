@@ -35,6 +35,7 @@ extern void func__ismbchira_l(void);
 extern void func_C99Math(void);
 extern void func_memory_casecmp(void);
 extern void func_time_tz_globals(void);
+extern void func_time_tzname_get(void);
 extern void func_string_casecmp(void);
 extern void func_string_ncasecmp(void);
 extern void func_memset(void);
@@ -366,6 +367,7 @@ const struct test winetest_testlist[] =
     { "C99Math", func_C99Math },
     { "memory_casecmp", func_memory_casecmp },
     { "time_tz_globals", func_time_tz_globals },
+    { "time_tzname_get", func_time_tzname_get },
     { "string_casecmp", func_string_casecmp },
     { "string_ncasecmp", func_string_ncasecmp },
     { "memset", func_memset },
