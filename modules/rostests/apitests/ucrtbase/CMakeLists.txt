@@ -17,6 +17,8 @@ list(APPEND SOURCE
     wcsrev.c
     C99Math.c
     memory_casecmp.c
+    misc_getpid.c
+    misc_perror.c
     string_casecmp.c
     string_ncasecmp.c
     mbstring_search.c
