@@ -17,6 +17,7 @@ list(APPEND SOURCE
     wcsrev.c
     C99Math.c
     memory_casecmp.c
+    lowio_read.c
     lowio_write.c
     string_casecmp.c
     string_ncasecmp.c
