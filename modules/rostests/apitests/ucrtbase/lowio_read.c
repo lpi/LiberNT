@@ -41,8 +41,8 @@ static void CreateInput(const char *Path)
 
     DeleteFileA(Path);
     File = CreateFileA(Path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    ok(File != INVALID_HANDLE_VALUE, "input file creation failed\n");
-    if (File == INVALID_HANDLE_VALUE)
+    ok(File != LongToHandle(-1), "input file creation failed\n");
+    if (File == LongToHandle(-1))
         return;
     ok(WriteFile(File, MixedInput, sizeof(MixedInput), &Written, NULL) && Written == sizeof(MixedInput),
        "input file write failed\n");
@@ -105,8 +105,8 @@ START_TEST(lowio_read)
     {
         HANDLE File = CreateFileA(Path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
         DWORD Written = 0;
-        ok(File != INVALID_HANDLE_VALUE, "eof file creation failed\n");
-        if (File != INVALID_HANDLE_VALUE)
+        ok(File != LongToHandle(-1), "eof file creation failed\n");
+        if (File != LongToHandle(-1))
         {
             ok(WriteFile(File, "a", 1, &Written, NULL) && Written == 1, "eof file write failed\n");
             CloseHandle(File);

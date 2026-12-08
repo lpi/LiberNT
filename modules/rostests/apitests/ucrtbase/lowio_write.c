@@ -42,7 +42,7 @@ static int FileBytesEqual(const char *Path, const unsigned char *Expected, size_
 
     memset(Actual, 0xa5, sizeof(Actual));
     File = CreateFileA(Path, GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (File == INVALID_HANDLE_VALUE)
+    if (File == LongToHandle(-1))
         return 0;
     if (ReadFile(File, Actual, sizeof(Actual), &Length, NULL) && Length == Count)
         Result = memcmp(Actual, Expected, Count) == 0;
