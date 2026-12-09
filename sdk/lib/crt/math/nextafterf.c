@@ -32,9 +32,23 @@ float nextafterf(float x, float y)
 	e = ux.i & 0x7f800000;
 	/* raise overflow if ux.f is infinite and x is finite */
 	if (e == 0x7f800000)
+	{
 		FORCE_EVAL(x+x);
+		errno = ERANGE;
+	}
 	/* raise underflow if ux.f is subnormal or zero */
 	if (e == 0)
-		FORCE_EVAL(x*x + ux.f*ux.f);
+	{
+		if (x == 0.0f)
+		{
+			volatile double tiny = 1e-300;
+			volatile double huge = 1e300;
+
+			FORCE_EVAL(tiny / huge);
+		}
+		else
+			FORCE_EVAL(x*x + ux.f*ux.f);
+		errno = ERANGE;
+	}
 	return ux.f;
 }

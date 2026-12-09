@@ -1384,7 +1384,7 @@
 @ cdecl _o__rmdir(str) _rmdir
 @ cdecl _o__rmtmp() _rmtmp
 @ cdecl _o__scalb(double long) ldexp
-@ cdecl -arch=win64 _o__scalbf(float long) scalbnf
+@ cdecl -arch=win64 _o__scalbf(float long) ucrt_legacy_scalbf
 @ cdecl _o__searchenv(str str ptr) _searchenv
 @ cdecl _o__searchenv_s(str str ptr long) _searchenv_s
 @ cdecl _o__seh_filter_dll(long ptr) _seh_filter_dll # __CppXcptFilter
@@ -1936,7 +1936,7 @@
 @ cdecl _rotr(long long)
 @ cdecl -ret64 _rotr64(int64 long)
 @ cdecl _scalb(double long) ldexp # double _scalb(double x, long exp);
-@ cdecl -arch=win64 _scalbf(float long) scalbnf # float _scalbf(float x, long exp);
+@ cdecl -arch=win64 _scalbf(float long) ucrt_legacy_scalbf # float _scalbf(float x, long exp);
 @ cdecl _searchenv(str str ptr)
 @ cdecl _searchenv_s(str str ptr long)
 @ cdecl _seh_filter_dll(long ptr) # __CppXcptFilter

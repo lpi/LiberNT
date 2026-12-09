@@ -92,6 +92,129 @@ float __cdecl ucrt_scalbnf(float value, int scale)
     return result;
 }
 
+static void raise_float_overflow(void)
+{
+    volatile float maximum = FLT_MAX;
+    volatile float two = 2.0f;
+    volatile float overflow = maximum * two;
+
+    (void)overflow;
+}
+
+static void raise_float_inexact(void)
+{
+    volatile float one = 1.0f;
+    volatile float three = 3.0f;
+    volatile float inexact = one / three;
+
+    (void)inexact;
+}
+
+float __cdecl ucrt_legacy_scalbf(float value, long scale)
+{
+    uint32_t bits;
+    uint32_t sign;
+    uint32_t exponent;
+    uint32_t mantissa;
+    int64_t scaled_exponent;
+
+    memcpy(&bits, &value, sizeof(bits));
+    sign = bits & 0x80000000U;
+    exponent = (bits >> 23) & 0xffU;
+    mantissa = bits & 0x007fffffU;
+
+    if (exponent == 0xffU)
+    {
+        if (mantissa != 0)
+        {
+            errno = EDOM;
+            if (scale < 0)
+                raise_float_inexact();
+        }
+        return value;
+    }
+
+    if ((bits & 0x7fffffffU) == 0 || scale == 0)
+        return value;
+
+    if (exponent == 0 && scale > 0)
+    {
+        unsigned int leading_bit = 0;
+        uint32_t remaining = mantissa;
+        int64_t result_exponent;
+
+        while (remaining >>= 1)
+            leading_bit++;
+        result_exponent = (int64_t)leading_bit - 149 + scale;
+        if (result_exponent > 127)
+        {
+            raise_float_overflow();
+            errno = ERANGE;
+            return scale_overflow_resultf(value);
+        }
+        if (result_exponent >= -126)
+        {
+            unsigned int shift = 23 - leading_bit;
+            uint32_t significand = mantissa << shift;
+            uint32_t result_bits = sign | ((uint32_t)(result_exponent + 127) << 23) |
+                                   (significand & 0x007fffffU);
+            float result;
+
+            memcpy(&result, &result_bits, sizeof(result));
+            return result;
+        }
+        else
+        {
+            uint32_t result_bits = sign | (mantissa << scale);
+            float result;
+
+            memcpy(&result, &result_bits, sizeof(result));
+            return result;
+        }
+    }
+
+    scaled_exponent = (int64_t)exponent + scale;
+    if (scaled_exponent >= 0xff)
+    {
+        raise_float_overflow();
+        errno = ERANGE;
+        return scale_overflow_resultf(value);
+    }
+    if (scaled_exponent == 0)
+    {
+        uint32_t result_bits = sign | mantissa;
+        float result;
+
+        memcpy(&result, &result_bits, sizeof(result));
+        return result;
+    }
+    if (scaled_exponent < 0)
+    {
+        int64_t shift = 1 - scaled_exponent;
+        uint32_t significand = mantissa;
+        uint32_t result_bits;
+        float result;
+
+        if (exponent != 0)
+            significand |= 0x00800000U;
+        if (shift < 24)
+            significand >>= shift;
+        else
+            significand = 0;
+        result_bits = sign | significand;
+        memcpy(&result, &result_bits, sizeof(result));
+        return result;
+    }
+    else
+    {
+        uint32_t result_bits = sign | ((uint32_t)scaled_exponent << 23) | mantissa;
+        float result;
+
+        memcpy(&result, &result_bits, sizeof(result));
+        return result;
+    }
+}
+
 // The following stubs cannot be implemented as stubs by spec2def, because they are intrinsics
 
 #ifdef _MSC_VER
