@@ -7,6 +7,11 @@ list(APPEND LIBCNTPR_MATH_SOURCE
     math/_dsign.c
     math/_dtest.c
     math/_dpcomp.c
+    math/_dpoly.c
+    math/_dscale.c
+    math/_dsin.c
+    math/_dlog.c
+    math/_dunscale.c
     math/_fdclass.c
     math/_fdsign.c
     math/_fdtest.c
