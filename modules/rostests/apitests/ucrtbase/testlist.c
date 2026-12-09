@@ -24,6 +24,7 @@ extern void func_stdio_buffering(void);
 extern void func_stdio_file_reopen(void);
 extern void func_stdio_open_close(void);
 extern void func_stdio_file_management(void);
+extern void func_float_rounds(void);
 extern void func_stdio_stream_state(void);
 extern void func_stdio_format_out(void);
 extern void func_stdio_format_in(void);
@@ -364,6 +365,7 @@ const struct test winetest_testlist[] =
     { "_ismbchira_l", func__ismbchira_l },
     { "C99Math", func_C99Math },
     { "memory_casecmp", func_memory_casecmp },
+    { "float_rounds", func_float_rounds },
     { "string_casecmp", func_string_casecmp },
     { "string_ncasecmp", func_string_ncasecmp },
     { "memset", func_memset },
