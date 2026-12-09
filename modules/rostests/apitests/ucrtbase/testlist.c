@@ -357,6 +357,9 @@ extern void func_secure_controlfp(void);
 
 extern void func_makepath_s(void);
 extern void func_complex_math(void);
+extern void func_math_scale(void);
+extern void func_math_poly_log(void);
+extern void func_math_trig_internal(void);
 extern void func_unexpected_handler(void);
 
 const struct test winetest_testlist[] =
@@ -686,6 +689,9 @@ const struct test winetest_testlist[] =
 
     { "makepath_s", func_makepath_s },
     { "complex_math", func_complex_math },
+    { "math_scale", func_math_scale },
+    { "math_poly_log", func_math_poly_log },
+    { "math_trig_internal", func_math_trig_internal },
     { "unexpected_handler", func_unexpected_handler },
     { "splitpath", func_splitpath },
     { "splitpath_invalid", func_splitpath_invalid },

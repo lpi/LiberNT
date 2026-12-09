@@ -62,6 +62,9 @@ list(APPEND SOURCE
     wstring_xfrm.c
     wcsupr_s.c
     complex_math.c
+    math_scale.c
+    math_poly_log.c
+    math_trig_internal.c
     unexpected_handler.c
     cbrt.c
     _wcslwr_s_l.c
