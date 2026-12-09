@@ -20,6 +20,7 @@ list(APPEND SOURCE
     string_casecmp.c
     string_ncasecmp.c
     mbstring_search.c
+    math_nan.c
     memset.c
     mbstring_collate.c
     mbstring_ncollate.c
