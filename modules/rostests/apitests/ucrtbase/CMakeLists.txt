@@ -62,6 +62,8 @@ list(APPEND SOURCE
     wstring_xfrm.c
     wcsupr_s.c
     complex_math.c
+    math_dint.c
+    math_dexp.c
     unexpected_handler.c
     cbrt.c
     _wcslwr_s_l.c
