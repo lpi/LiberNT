@@ -16,12 +16,26 @@ typedef errno_t (__cdecl *CGETS_S_FN)(char *, size_t, size_t *);
 typedef char *(__cdecl *CGETS_FN)(char *);
 typedef errno_t (__cdecl *CGETWS_S_FN)(wchar_t *, size_t, size_t *);
 typedef wchar_t *(__cdecl *CGETWS_FN)(wchar_t *);
+typedef void (__cdecl *INVALID_PARAMETER_HANDLER_FN)(const wchar_t *, const wchar_t *, const wchar_t *, unsigned int, uintptr_t);
+typedef INVALID_PARAMETER_HANDLER_FN (__cdecl *SET_INVALID_PARAMETER_HANDLER_FN)(INVALID_PARAMETER_HANDLER_FN);
 
 static CGETS_S_FN CgetsS;
 static CGETS_FN Cgets;
 static CGETWS_S_FN CgetwsS;
 static CGETWS_FN Cgetws;
 static HANDLE ConsoleInput;
+static unsigned int InvalidParameterCount;
+
+static void __cdecl InvalidParameterHandler(const wchar_t *Expression, const wchar_t *Function,
+                                            const wchar_t *File, unsigned int Line, uintptr_t Reserved)
+{
+    (void)Expression;
+    (void)Function;
+    (void)File;
+    (void)Line;
+    (void)Reserved;
+    ++InvalidParameterCount;
+}
 static HANDLE const InvalidConsoleHandle = (HANDLE)(uintptr_t)-1;
 
 static int QueueLineInput(const wchar_t *Text)
@@ -75,6 +89,9 @@ START_TEST(console_cgets)
     wchar_t Residual[2];
     errno_t Result;
     int Error;
+    unsigned long OsError;
+    SET_INVALID_PARAMETER_HANDLER_FN SetInvalidParameterHandler;
+    INVALID_PARAMETER_HANDLER_FN PreviousHandler;
 
     ok(Ucrtbase != NULL, "ucrtbase.dll is not loaded\n");
     if (Ucrtbase == NULL)
@@ -90,12 +107,92 @@ START_TEST(console_cgets)
     Cgets = (CGETS_FN)GetProcAddress(Ucrtbase, "_cgets");
     CgetwsS = (CGETWS_S_FN)GetProcAddress(Ucrtbase, "_cgetws_s");
     Cgetws = (CGETWS_FN)GetProcAddress(Ucrtbase, "_cgetws");
+    SetInvalidParameterHandler = (SET_INVALID_PARAMETER_HANDLER_FN)GetProcAddress(Ucrtbase, "_set_invalid_parameter_handler");
     ok(CgetsS != NULL, "_cgets_s is not exported\n");
     ok(Cgets != NULL, "_cgets is not exported\n");
     ok(CgetwsS != NULL, "_cgetws_s is not exported\n");
     ok(Cgetws != NULL, "_cgetws is not exported\n");
-    if (!CgetsS || !Cgets || !CgetwsS || !Cgetws)
+    ok(SetInvalidParameterHandler != NULL, "_set_invalid_parameter_handler is not exported\n");
+    if (!CgetsS || !Cgets || !CgetwsS || !Cgetws || !SetInvalidParameterHandler)
         return;
+
+    PreviousHandler = SetInvalidParameterHandler(InvalidParameterHandler);
+    InvalidParameterCount = 0;
+    SizeRead = 999;
+    errno = 7;
+    _doserrno = 9;
+    Result = CgetsS(NULL, 4, &SizeRead);
+    Error = errno;
+    OsError = _doserrno;
+    ok_eq_int(Result, EINVAL);
+    ok_eq_int(Error, EINVAL);
+    ok_eq_ulong(OsError, 0);
+    ok_eq_uint(SizeRead, 999);
+    ok_eq_uint(InvalidParameterCount, 1);
+
+    memset(Narrow, 0xcc, sizeof(Narrow));
+    SizeRead = 999;
+    errno = 7;
+    _doserrno = 9;
+    Result = CgetsS(Narrow, 0, &SizeRead);
+    Error = errno;
+    OsError = _doserrno;
+    ok_eq_int(Result, EINVAL);
+    ok_eq_int(Error, EINVAL);
+    ok_eq_ulong(OsError, 0);
+    ok_eq_uint(SizeRead, 999);
+    ok_eq_hex((unsigned char)Narrow[0], 0xcc);
+    ok_eq_uint(InvalidParameterCount, 2);
+
+    memset(Narrow, 0xcc, sizeof(Narrow));
+    errno = 7;
+    _doserrno = 9;
+    Result = CgetsS(Narrow, sizeof(Narrow), NULL);
+    Error = errno;
+    OsError = _doserrno;
+    ok_eq_int(Result, EINVAL);
+    ok_eq_int(Error, EINVAL);
+    ok_eq_ulong(OsError, 0);
+    ok_eq_hex((unsigned char)Narrow[0], 0);
+    ok_eq_uint(InvalidParameterCount, 3);
+
+    memset(Wide, 0xcc, sizeof(Wide));
+    SizeRead = 999;
+    errno = 7;
+    _doserrno = 9;
+    Result = CgetwsS(Wide, 0, &SizeRead);
+    Error = errno;
+    OsError = _doserrno;
+    ok_eq_int(Result, EINVAL);
+    ok_eq_int(Error, EINVAL);
+    ok_eq_ulong(OsError, 0);
+    ok_eq_uint(SizeRead, 999);
+    ok_eq_hex((unsigned short)Wide[0], 0xcccc);
+    ok_eq_uint(InvalidParameterCount, 4);
+
+    errno = 7;
+    _doserrno = 9;
+    NarrowResult = Cgets(NULL);
+    Error = errno;
+    OsError = _doserrno;
+    ok(NarrowResult == NULL, "null narrow legacy result is %p\n", NarrowResult);
+    ok_eq_int(Error, EINVAL);
+    ok_eq_ulong(OsError, 0);
+    ok_eq_uint(InvalidParameterCount, 5);
+
+    memset(NarrowLegacy, 0xcc, sizeof(NarrowLegacy));
+    NarrowLegacy[0] = 0;
+    errno = 7;
+    _doserrno = 9;
+    NarrowResult = Cgets(NarrowLegacy);
+    Error = errno;
+    OsError = _doserrno;
+    ok(NarrowResult == NULL, "zero-capacity narrow legacy result is %p\n", NarrowResult);
+    ok_eq_int(Error, EINVAL);
+    ok_eq_ulong(OsError, 0);
+    ok_eq_hex((unsigned char)NarrowLegacy[1], 0xcc);
+    ok_eq_uint(InvalidParameterCount, 6);
+    SetInvalidParameterHandler(PreviousHandler);
 
     ok(QueueLineInput(L"abc"), "queueing wide secure input failed with error %lu\n", GetLastError());
     memset(Wide, 0xcc, sizeof(Wide));
