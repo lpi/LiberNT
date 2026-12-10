@@ -21,6 +21,7 @@ list(APPEND SOURCE
     string_ncasecmp.c
     mbstring_search.c
     console_io.c
+    console_cgets.c
     memset.c
     mbstring_collate.c
     mbstring_ncollate.c
