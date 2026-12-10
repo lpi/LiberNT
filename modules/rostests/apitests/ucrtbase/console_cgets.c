@@ -238,6 +238,27 @@ START_TEST(console_cgets)
     ok_eq_uint(SizeRead, 0);
     ok(Residual[0] == 0, "narrow secure line remainder length is %u\n", (unsigned int)wcslen(Residual));
 
+    ok(QueueLineInput(L"abcdef"), "queueing truncated narrow input failed with error %lu\n", GetLastError());
+    memset(Narrow, 0xcc, sizeof(Narrow));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetsS(Narrow, 4, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 3);
+    ok(strcmp(Narrow, "abc") == 0, "truncated narrow input is %s\n", Narrow);
+
+    memset(Wide, 0xcc, sizeof(Wide));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetwsS(Wide, 8, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 3);
+    ok(wcscmp(Wide, L"def") == 0, "truncated narrow remainder is %ls\n", Wide);
+
     ok(QueueLineInput(L"cat"), "queueing narrow legacy input failed with error %lu\n", GetLastError());
     memset(NarrowLegacy, 0xcc, sizeof(NarrowLegacy));
     NarrowLegacy[0] = 8;
