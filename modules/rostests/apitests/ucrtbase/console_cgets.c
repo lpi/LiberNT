@@ -7,6 +7,7 @@
 
 #include <apitest.h>
 #include <errno.h>
+#include <locale.h>
 #include <string.h>
 #include <wchar.h>
 #include <wincon.h>
@@ -358,5 +359,125 @@ START_TEST(console_cgets)
     ok_eq_hex((unsigned char)Narrow[0], 0);
     SetInvalidParameterHandler(PreviousHandler);
 
+    CloseHandle(ConsoleInput);
+}
+
+START_TEST(console_cgets_mbcs)
+{
+    HMODULE Ucrtbase = GetModuleHandleA("ucrtbase.dll");
+    wchar_t Wide[8];
+    wchar_t KanaInput[3];
+    wchar_t KanaExpected[3];
+    char Narrow[8];
+    size_t SizeRead;
+    errno_t Result;
+    int Error;
+    char *LocaleName;
+    SET_INVALID_PARAMETER_HANDLER_FN SetInvalidParameterHandler;
+    INVALID_PARAMETER_HANDLER_FN PreviousHandler;
+
+    ok(Ucrtbase != NULL, "ucrtbase.dll is not loaded\n");
+    if (Ucrtbase == NULL)
+        return;
+
+    ConsoleInput = CreateFileW(L"CONIN$", GENERIC_READ | GENERIC_WRITE,
+                               FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    ok(ConsoleInput != InvalidConsoleHandle, "console input open failed with error %lu\n", GetLastError());
+    if (ConsoleInput == InvalidConsoleHandle)
+        return;
+
+    CgetsS = (CGETS_S_FN)GetProcAddress(Ucrtbase, "_cgets_s");
+    CgetwsS = (CGETWS_S_FN)GetProcAddress(Ucrtbase, "_cgetws_s");
+    SetInvalidParameterHandler = (SET_INVALID_PARAMETER_HANDLER_FN)GetProcAddress(Ucrtbase, "_set_invalid_parameter_handler");
+    ok(CgetsS != NULL, "_cgets_s is not exported\n");
+    ok(CgetwsS != NULL, "_cgetws_s is not exported\n");
+    ok(SetInvalidParameterHandler != NULL, "_set_invalid_parameter_handler is not exported\n");
+    if (!CgetsS || !CgetwsS || !SetInvalidParameterHandler)
+        return;
+
+    LocaleName = setlocale(LC_CTYPE, "Japanese_Japan.932");
+    ok(LocaleName != NULL, "Japanese locale is not available\n");
+    if (LocaleName == NULL)
+        return;
+
+    KanaInput[0] = (wchar_t)0x3042;
+    KanaInput[1] = 0;
+    KanaInput[2] = 0;
+    KanaExpected[0] = (wchar_t)0x3042;
+    KanaExpected[1] = L'z';
+    KanaExpected[2] = 0;
+
+    ok(QueueLineInput(KanaInput), "queueing exact-fit conversion input failed with error %lu\n", GetLastError());
+    memset(Narrow, 0xcc, sizeof(Narrow));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetsS(Narrow, 3, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 2);
+    ok_eq_hex((unsigned char)Narrow[0], 0x82);
+    ok_eq_hex((unsigned char)Narrow[1], 0xa0);
+    ok_eq_hex((unsigned char)Narrow[2], 0);
+
+    memset(Wide, 0xcc, sizeof(Wide));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetwsS(Wide, 8, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 0);
+    ok(Wide[0] == 0, "exact-fit line ending remainder is %ls\n", Wide);
+
+    PreviousHandler = SetInvalidParameterHandler(InvalidParameterHandler);
+    InvalidParameterCount = 0;
+    KanaInput[1] = L'z';
+    KanaInput[2] = 0;
+    ok(QueueLineInput(KanaInput), "queueing short-conversion input failed with error %lu\n", GetLastError());
+    memset(Narrow, 0xcc, sizeof(Narrow));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetsS(Narrow, 2, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, ERANGE);
+    ok_eq_uint(SizeRead, 0);
+    ok_eq_hex((unsigned char)Narrow[0], 0);
+    ok_eq_uint(InvalidParameterCount, 1);
+
+    memset(Wide, 0xcc, sizeof(Wide));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetwsS(Wide, 8, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 2);
+    ok(wcscmp(Wide, KanaExpected) == 0, "short-conversion remainder is %ls\n", Wide);
+
+    ok(QueueLineInput(L"q"), "queueing post-conversion MBCS input failed with error %lu\n", GetLastError());
+    memset(Wide, 0xcc, sizeof(Wide));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetwsS(Wide, 8, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 1);
+    ok(wcscmp(Wide, L"") == 0, "post-conversion MBCS input is %ls\n", Wide);
+
+    memset(Narrow, 0xcc, sizeof(Narrow));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetsS(Narrow, 4, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 0);
+    ok_eq_hex((unsigned char)Narrow[0], 0);
+
+    SetInvalidParameterHandler(PreviousHandler);
+    setlocale(LC_CTYPE, "C");
     CloseHandle(ConsoleInput);
 }
