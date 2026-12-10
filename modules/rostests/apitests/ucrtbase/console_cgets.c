@@ -87,6 +87,8 @@ START_TEST(console_cgets)
     char *NarrowResult;
     size_t SizeRead;
     wchar_t Residual[2];
+    wchar_t ConversionInput[3];
+    wchar_t ConversionExpected[3];
     errno_t Result;
     int Error;
     unsigned long OsError;
@@ -270,6 +272,91 @@ START_TEST(console_cgets)
     ok_eq_int(NarrowLegacy[1], 3);
     if (NarrowResult != NULL)
         ok(strcmp(NarrowResult, "cat") == 0, "narrow legacy input is %s\n", NarrowResult);
+
+    PreviousHandler = SetInvalidParameterHandler(InvalidParameterHandler);
+    InvalidParameterCount = 0;
+    ok(QueueLineInput(L"abc"), "queueing capacity-one narrow input failed with error %lu\n", GetLastError());
+    memset(Narrow, 0xcc, sizeof(Narrow));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetsS(Narrow, 1, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 0);
+    ok_eq_hex((unsigned char)Narrow[0], 0);
+    ok_eq_uint(InvalidParameterCount, 0);
+
+    memset(Wide, 0xcc, sizeof(Wide));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetwsS(Wide, 8, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 3);
+    ok(wcscmp(Wide, L"abc") == 0, "capacity-one narrow remainder is %ls\n", Wide);
+
+    ok(QueueLineInput(L"xy"), "queueing post-capacity wide input failed with error %lu\n", GetLastError());
+    memset(Wide, 0xcc, sizeof(Wide));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetwsS(Wide, 8, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 2);
+    ok(wcscmp(Wide, L"xy") == 0, "post-capacity wide input is %ls\n", Wide);
+
+    ConversionInput[0] = (wchar_t)0x0100;
+    ConversionInput[1] = L'z';
+    ConversionInput[2] = 0;
+    ConversionExpected[0] = (wchar_t)0x0100;
+    ConversionExpected[1] = L'z';
+    ConversionExpected[2] = 0;
+    ok(QueueLineInput(ConversionInput), "queueing conversion-boundary input failed with error %lu\n", GetLastError());
+    memset(Narrow, 0xcc, sizeof(Narrow));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetsS(Narrow, 4, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, EILSEQ);
+    ok_eq_uint(SizeRead, 0);
+    ok_eq_hex((unsigned char)Narrow[0], 0);
+    ok_eq_uint(InvalidParameterCount, 0);
+
+    memset(Wide, 0xcc, sizeof(Wide));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetwsS(Wide, 8, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 2);
+    ok(wcscmp(Wide, ConversionExpected) == 0, "conversion-boundary remainder is %ls\n", Wide);
+
+    ok(QueueLineInput(L"q"), "queueing post-conversion wide input failed with error %lu\n", GetLastError());
+    memset(Wide, 0xcc, sizeof(Wide));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetwsS(Wide, 8, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 1);
+    ok(wcscmp(Wide, L"") == 0, "post-conversion wide input is %ls\n", Wide);
+
+    memset(Narrow, 0xcc, sizeof(Narrow));
+    SizeRead = 999;
+    errno = 7;
+    Result = CgetsS(Narrow, 4, &SizeRead);
+    Error = errno;
+    ok_eq_int(Result, 0);
+    ok_eq_int(Error, 7);
+    ok_eq_uint(SizeRead, 0);
+    ok_eq_hex((unsigned char)Narrow[0], 0);
+    SetInvalidParameterHandler(PreviousHandler);
 
     CloseHandle(ConsoleInput);
 }
