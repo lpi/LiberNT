@@ -1,0 +1,5 @@
+add_executable(kbswitch_apitest SubstitutedLayout.c testlist.c)
+target_include_directories(kbswitch_apitest PRIVATE ${REACTOS_SOURCE_DIR}/base/applications/kbswitch)
+set_module_type(kbswitch_apitest win32cui)
+add_importlibs(kbswitch_apitest advapi32 user32 msvcrt kernel32)
+add_rostests_file(TARGET kbswitch_apitest)
