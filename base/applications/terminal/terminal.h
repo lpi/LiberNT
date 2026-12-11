@@ -28,6 +28,7 @@
 #include "settings.h"
 #include "session.h"
 #include "vt.h"
+#include "paintruns.h"
 
 template <class T>
 class OwnedPtr
@@ -152,8 +153,7 @@ private:
     void EndSgrMouse(const POINT *position);
     TextPosition HitTest(int x, int y, bool clampToGrid) const;
     void ExtendWord(TextPosition &start, TextPosition &end) const;
-    bool IsSelected(size_t line, int col) const;
-    bool IsMatch(size_t line, int col, bool *current) const;
+    ColumnRange SelectionColumns(size_t line, int columns) const;
     COLORREF ResolveColor(uint32_t color, bool foreground, bool bold) const;
     size_t FirstVisibleLine() const;
     void ShowContextMenu(POINT screen);

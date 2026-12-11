@@ -6,6 +6,7 @@ include_directories(
 list(APPEND SOURCE
     VtScreen.cpp
     ${REACTOS_SOURCE_DIR}/base/applications/terminal/vt.cpp
+    ${REACTOS_SOURCE_DIR}/base/applications/terminal/paintruns.cpp
     testlist.c)
 
 add_executable(terminal_unittest ${SOURCE})

@@ -5,6 +5,7 @@
  * COPYRIGHT:   Copyright 2026 Ahmed ARIF <arif.ing@outlook.com>
  */
 
+#include <algorithm>
 #include "terminal.h"
 
 #define VIEW_CLASS L"LiberNT.TerminalView"
@@ -342,47 +343,19 @@ TermView::ResolveColor(uint32_t color, bool foreground, bool bold) const
     return CubeColor(value);
 }
 
-bool
-TermView::IsSelected(size_t line, int col) const
+ColumnRange
+TermView::SelectionColumns(size_t line, int columns) const
 {
-    TextPosition start, end;
-
     if (!m_Tab->Select.Active)
-        return false;
+        return {};
+    TextPosition start, end;
     m_Tab->Select.Normalized(start, end);
     if (line < start.Line || line > end.Line)
-        return false;
+        return {};
     if (m_Tab->Select.Block)
-    {
-        int left = m_Tab->Select.Anchor.Col < m_Tab->Select.Caret.Col ? m_Tab->Select.Anchor.Col : m_Tab->Select.Caret.Col;
-        int right = m_Tab->Select.Anchor.Col < m_Tab->Select.Caret.Col ? m_Tab->Select.Caret.Col : m_Tab->Select.Anchor.Col;
-        return col >= left && col <= right;
-    }
-    if (start.Line == end.Line)
-        return col >= start.Col && col <= end.Col;
-    if (line == start.Line)
-        return col >= start.Col;
-    if (line == end.Line)
-        return col <= end.Col;
-    return true;
-}
+        return { (std::min)(start.Col, end.Col), (std::max)(start.Col, end.Col) + 1 };
 
-bool
-TermView::IsMatch(size_t line, int col, bool *current) const
-{
-    for (size_t i = 0; i < m_Tab->Matches.size(); i++)
-    {
-        const SearchMatch &match = m_Tab->Matches[i];
-
-        if (match.Line == line && col >= match.Col && col < match.Col + match.Length)
-        {
-            *current = (int)i == m_Tab->CurrentMatch;
-            return true;
-        }
-        if (match.Line > line)
-            break;
-    }
-    return false;
+    return { line == start.Line ? start.Col : 0, line == end.Line ? end.Col + 1 : columns };
 }
 
 void
@@ -409,21 +382,15 @@ TermView::DrawRow(HDC hdc, int row, const RECT &client)
 
     const Vt::Line &line = screen.LineAt(lineIndex);
     int cols = (int)line.Cells.size();
-    int col = 0;
-    const auto cellSelected = [&](int column) {
-        return IsSelected(lineIndex, column) ||
-               (line.CellSpan(column) == 2 && IsSelected(lineIndex, column + 1));
-    };
-    const auto cellMatch = [&](int column, bool *current) {
-        bool match = IsMatch(lineIndex, column, current);
-        bool tailCurrent = false;
-        if (line.CellSpan(column) == 2 && IsMatch(lineIndex, column + 1, &tailCurrent))
-        {
-            *current = *current || tailCurrent;
-            match = true;
-        }
-        return match;
-    };
+    std::vector<MatchColumns> matches;
+    const auto firstMatch = std::lower_bound(m_Tab->Matches.begin(), m_Tab->Matches.end(), lineIndex,
+        [](const SearchMatch &match, size_t index) { return match.Line < index; });
+    for (auto match = firstMatch; match != m_Tab->Matches.end() && match->Line == lineIndex; ++match)
+    {
+        MatchHighlight highlight = match - m_Tab->Matches.begin() == m_Tab->CurrentMatch ?
+                                   MatchHighlight::Current : MatchHighlight::Match;
+        matches.push_back({ { match->Col, match->Col + match->Length }, highlight });
+    }
 
     {
         RECT left = { client.left, y, padding, y + m_Cell.cy };
@@ -434,13 +401,9 @@ TermView::DrawRow(HDC hdc, int row, const RECT &client)
         DeleteObject(brush);
     }
 
-    while (col < cols)
+    for (const PaintRun &run : BuildPaintRuns(line, SelectionColumns(lineIndex, cols), matches))
     {
-        const Vt::Cell &first = line.Cells[col];
-        bool selected = cellSelected(col);
-        bool currentMatch = false;
-        bool match = cellMatch(col, &currentMatch);
-        int start = col;
+        const Vt::Cell &first = line.Cells[run.Columns.First];
         COLORREF fore, back;
         uint16_t flags = first.Attr.Flags;
         HFONT font;
@@ -448,16 +411,9 @@ TermView::DrawRow(HDC hdc, int row, const RECT &client)
 
         text.clear();
         advances.clear();
-        while (col < cols)
+        for (int col = run.Columns.First; col < run.Columns.End;)
         {
             const Vt::Cell &cell = line.Cells[col];
-            bool cellCurrent = false;
-
-            if (cell.Attr != first.Attr || cellSelected(col) != selected ||
-                cellMatch(col, &cellCurrent) != match || cellCurrent != currentMatch)
-            {
-                break;
-            }
             int span = line.CellSpan(col);
             char32_t ch = cell.Ch && !(cell.Attr.Flags & Vt::CellWideTail) ? cell.Ch : U' ';
 
@@ -493,20 +449,20 @@ TermView::DrawRow(HDC hdc, int row, const RECT &client)
             fore = Blend(fore, back);
         if (flags & Vt::CellHidden)
             fore = back;
-        if (match)
+        if (run.Match != MatchHighlight::None)
         {
-            back = currentMatch ? RGB(0xF2, 0x8C, 0x28) : RGB(0xE8, 0xC4, 0x4A);
+            back = run.Match == MatchHighlight::Current ? RGB(0xF2, 0x8C, 0x28) : RGB(0xE8, 0xC4, 0x4A);
             fore = RGB(0x10, 0x10, 0x10);
         }
-        if (selected)
+        if (run.Selected)
             back = scheme.Selection;
 
         font = m_Fonts[((flags & Vt::CellBold) ? 1 : 0) | ((flags & Vt::CellItalic) ? 2 : 0)];
         SelectObject(hdc, font);
         SetTextColor(hdc, fore);
         SetBkColor(hdc, back);
-        runRect.left = padding + start * m_Cell.cx;
-        runRect.right = padding + col * m_Cell.cx;
+        runRect.left = padding + run.Columns.First * m_Cell.cx;
+        runRect.right = padding + run.Columns.End * m_Cell.cx;
         runRect.top = y;
         runRect.bottom = y + m_Cell.cy;
         ExtTextOutW(hdc, runRect.left, y, ETO_OPAQUE | ETO_CLIPPED, &runRect, text.c_str(), (UINT)text.size(),

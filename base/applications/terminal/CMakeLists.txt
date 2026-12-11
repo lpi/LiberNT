@@ -5,6 +5,7 @@ list(APPEND SOURCE
     settings.cpp
     session.cpp
     view.cpp
+    paintruns.cpp
     window.cpp
     settingsui.cpp
     main.cpp)

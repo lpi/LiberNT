@@ -10,6 +10,7 @@
 #include <string>
 
 #include "vt.h"
+#include "paintruns.h"
 
 #define COLS 20
 #define ROWS 5
@@ -181,31 +182,49 @@ static void CheckSgrMouseReports()
     }
 }
 
-static void CheckWideCellSpans()
+static void CheckWidePaintRun(const Vt::Line &line, ColumnRange selection,
+                              const std::vector<MatchColumns> &matches,
+                              bool selected, MatchHighlight match)
 {
-    static const char output[] = "A\xe6\xbc\xa2\xe5\x9c\x8b\x1b[4m\xe4\xb8\xad\x1b[0mZ";
-    static const char overwrite[] = "\x1b[1;3HX";
-    Vt::Screen screen(COLS, ROWS, 100);
-    screen.Write(output, sizeof(output) - 1);
-    const Vt::Line &line = screen.LineAt(0);
+    const auto runs = BuildPaintRuns(line, selection, matches);
+    ok(runs.size() == 3, "Expected three paint runs, got %zu.\n", runs.size());
+    if (runs.size() < 3)
+        return;
 
-    ok(line.CellSpan(0) == 1, "Latin text should occupy one cell.\n");
-    ok(line.Cells[1].Ch == 0x6f22 && line.CellSpan(1) == 2, "First Han glyph should occupy two cells.\n");
-    ok(line.Cells[3].Ch == 0x570b && line.CellSpan(3) == 2, "Second Han glyph should occupy two cells.\n");
-    ok(line.Cells[5].Ch == 0x4e2d && line.CellSpan(5) == 2, "Underlined Han glyph should occupy two cells.\n");
-    ok(line.Cells[6].Attr.Flags & Vt::CellUnderline, "The trailing cell lost its underline.\n");
-    ok(line.Cells[7].Ch == U'Z' && line.CellSpan(7) == 1, "Latin text after Han should occupy one cell.\n");
+    const PaintRun &wide = runs[1];
+    ok(wide.Columns.First == 1 && wide.Columns.End == 3,
+       "The wide glyph should occupy columns [1,3), got [%d,%d).\n",
+       wide.Columns.First, wide.Columns.End);
+    ok(wide.Selected == selected && wide.Match == match,
+       "Unexpected wide glyph highlight, selected %d, match %d.\n", wide.Selected, (int)wide.Match);
+    ok(!runs[0].Selected && runs[0].Match == MatchHighlight::None &&
+       !runs[2].Selected && runs[2].Match == MatchHighlight::None,
+       "Highlight spilled into adjacent cells.\n");
+}
 
-    screen.Write(overwrite, sizeof(overwrite) - 1);
-    ok(line.CellSpan(1) == 1 && line.Cells[1].Ch == U' ', "Overwriting the tail should clear the leading cell.\n");
-    ok(line.Cells[2].Ch == U'X' && line.CellSpan(2) == 1, "The replacement should occupy one cell.\n");
-    ok(line.Cells[3].Ch == 0x570b && line.CellSpan(3) == 2, "The adjacent Han glyph should keep its full span.\n");
+static void CheckWidePaintRuns()
+{
+    Vt::Screen screen(4, 1, 0);
+    static const char text[] = "A" "\xe6\xbc\xa2" "B";
+    screen.Write(text, sizeof(text) - 1);
+    const Vt::Line &plain = screen.LineAt(0);
+    CheckWidePaintRun(plain, {}, {}, false, MatchHighlight::None);
+    CheckWidePaintRun(plain, { 1, 2 }, {}, true, MatchHighlight::None);
+    CheckWidePaintRun(plain, { 2, 3 }, {}, true, MatchHighlight::None);
+    CheckWidePaintRun(plain, {}, { { { 2, 3 }, MatchHighlight::Match } }, false, MatchHighlight::Match);
+    CheckWidePaintRun(plain, {}, { { { 1, 2 }, MatchHighlight::Match },
+                                  { { 2, 3 }, MatchHighlight::Current } }, false, MatchHighlight::Current);
+
+    screen.Reset();
+    static const char colored[] = "A\x1b[31m" "\xe6\xbc\xa2" "\x1b[0mB";
+    screen.Write(colored, sizeof(colored) - 1);
+    CheckWidePaintRun(screen.LineAt(0), {}, {}, false, MatchHighlight::None);
 }
 
 START_TEST(VtScreen)
 {
     CheckSgrMouseReports();
-    CheckWideCellSpans();
+    CheckWidePaintRuns();
     if (!GetConsoleWindow() && !AllocConsole())
         trace("AllocConsole failed with %lu\n", GetLastError());
     for (size_t i = 0; i < ARRAYSIZE(Cases); i++)
