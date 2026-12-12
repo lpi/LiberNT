@@ -12,6 +12,7 @@
 #include <io.h>
 #include <sys/stat.h>
 #include <wchar.h>
+#include "lowio_state_testlib.h"
 
 static unsigned InvalidParameters;
 
@@ -29,18 +30,9 @@ static void ResetState(void)
     _doserrno = 0;
 }
 
-static void CreateLengthFile(void)
+static int CreateLengthFile(char *Path, size_t PathSize)
 {
-    int Fd;
-
-    _unlink("liolength.tmp");
-    Fd = _open("liolength.tmp", _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY, _S_IREAD | _S_IWRITE);
-    ok(Fd >= 0, "create fd %d errno %d\n", Fd, errno);
-    if (Fd >= 0)
-    {
-        ok(_write(Fd, "abcdefghij", 10) == 10, "write errno %d\n", errno);
-        ok(_close(Fd) == 0, "close errno %d\n", errno);
-    }
+    return CreateLowioStateFile("length", "abcdefghij", 10, Path, PathSize);
 }
 
 static void CheckLength32(int Fd, __int64 Position)
@@ -48,16 +40,27 @@ static void CheckLength32(int Fd, __int64 Position)
     long Result;
     __int64 After;
 
-    ok(_lseeki64(Fd, Position, SEEK_SET) == Position, "length32 seek failed errno %d\n", errno);
+    if (_lseeki64(Fd, Position, SEEK_SET) != Position)
+    {
+        ok(FALSE, "length32 seek failed errno %d\n", errno);
+        return;
+    }
+    int ErrnoAfter;
+    unsigned long DosErrnoAfter;
+    unsigned InvalidAfter;
+
     ResetState();
     Result = _filelength(Fd);
+    ErrnoAfter = errno;
+    DosErrnoAfter = _doserrno;
+    InvalidAfter = InvalidParameters;
     After = _lseeki64(Fd, 0, SEEK_CUR);
     ok(Result == 10, "length32 rc %ld\n", Result);
     ok(After == Position, "length32 position %lld expected %lld\n",
        (long long)After, (long long)Position);
-    ok(errno == 0, "length32 errno %d\n", errno);
-    ok((unsigned long)_doserrno == 0, "length32 doserrno %lu\n", (unsigned long)_doserrno);
-    ok(InvalidParameters == 0, "length32 invalid %u\n", InvalidParameters);
+    ok(ErrnoAfter == 0, "length32 errno %d\n", ErrnoAfter);
+    ok(DosErrnoAfter == 0, "length32 doserrno %lu\n", DosErrnoAfter);
+    ok(InvalidAfter == 0, "length32 invalid %u\n", InvalidAfter);
 }
 
 static void CheckLength64(int Fd, __int64 Position)
@@ -65,23 +68,38 @@ static void CheckLength64(int Fd, __int64 Position)
     __int64 Result;
     __int64 After;
 
-    ok(_lseeki64(Fd, Position, SEEK_SET) == Position, "length64 seek failed errno %d\n", errno);
+    if (_lseeki64(Fd, Position, SEEK_SET) != Position)
+    {
+        ok(FALSE, "length64 seek failed errno %d\n", errno);
+        return;
+    }
+    int ErrnoAfter;
+    unsigned long DosErrnoAfter;
+    unsigned InvalidAfter;
+
     ResetState();
     Result = _filelengthi64(Fd);
+    ErrnoAfter = errno;
+    DosErrnoAfter = _doserrno;
+    InvalidAfter = InvalidParameters;
     After = _lseeki64(Fd, 0, SEEK_CUR);
     ok(Result == 10, "length64 rc %lld\n", (long long)Result);
     ok(After == Position, "length64 position %lld expected %lld\n",
        (long long)After, (long long)Position);
-    ok(errno == 0, "length64 errno %d\n", errno);
-    ok((unsigned long)_doserrno == 0, "length64 doserrno %lu\n", (unsigned long)_doserrno);
-    ok(InvalidParameters == 0, "length64 invalid %u\n", InvalidParameters);
+    ok(ErrnoAfter == 0, "length64 errno %d\n", ErrnoAfter);
+    ok(DosErrnoAfter == 0, "length64 doserrno %lu\n", DosErrnoAfter);
+    ok(InvalidAfter == 0, "length64 invalid %u\n", InvalidAfter);
 }
 
 static void CheckEof(int Fd, __int64 Position, int Expected)
 {
     int Result;
 
-    ok(_lseeki64(Fd, Position, SEEK_SET) == Position, "eof seek failed errno %d\n", errno);
+    if (_lseeki64(Fd, Position, SEEK_SET) != Position)
+    {
+        ok(FALSE, "eof seek failed errno %d\n", errno);
+        return;
+    }
     ResetState();
     Result = _eof(Fd);
     ok(Result == Expected, "eof pos %lld rc %d expected %d\n",
@@ -122,22 +140,36 @@ static void CheckBadDescriptor(const char *Label, int Fd)
 
 START_TEST(lowio_length)
 {
+    _invalid_parameter_handler Previous;
+    char Path[64];
     int Fd;
 
-    _set_thread_local_invalid_parameter_handler(CountInvalidParameter);
-    CreateLengthFile();
+    int Created;
 
-    Fd = _open("liolength.tmp", _O_RDWR | _O_BINARY);
+    Previous = _set_thread_local_invalid_parameter_handler(CountInvalidParameter);
+    Created = CreateLengthFile(Path, sizeof(Path));
+    ok(Created, "failed to create the length fixture\n");
+    if (!Created)
+    {
+        _set_thread_local_invalid_parameter_handler(Previous);
+        return;
+    }
+
+    Fd = _open(Path, _O_RDWR | _O_BINARY);
     ok(Fd >= 0, "open fd %d errno %d\n", Fd, errno);
-    CheckLength32(Fd, 3);
-    CheckLength32(Fd, 10);
-    CheckLength64(Fd, 4);
-    CheckLength64(Fd, 0);
-    CheckEof(Fd, 0, 0);
-    CheckEof(Fd, 5, 0);
-    CheckEof(Fd, 10, 1);
-    CheckBadDescriptor("badfd", -1);
-    ok(_close(Fd) == 0, "close errno %d\n", errno);
-    CheckBadDescriptor("closed", Fd);
-    _unlink("liolength.tmp");
+    if (Fd >= 0)
+    {
+        CheckLength32(Fd, 3);
+        CheckLength32(Fd, 10);
+        CheckLength64(Fd, 4);
+        CheckLength64(Fd, 0);
+        CheckEof(Fd, 0, 0);
+        CheckEof(Fd, 5, 0);
+        CheckEof(Fd, 10, 1);
+        CheckBadDescriptor("badfd", -1);
+        ok(_close(Fd) == 0, "close errno %d\n", errno);
+        CheckBadDescriptor("closed", Fd);
+    }
+    _unlink(Path);
+    _set_thread_local_invalid_parameter_handler(Previous);
 }
