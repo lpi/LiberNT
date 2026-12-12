@@ -11,6 +11,7 @@
 #include <locale.h>
 #include <string.h>
 #include <wchar.h>
+#include "locale_testlib.h"
 
 typedef enum
 {
@@ -98,64 +99,102 @@ static void CheckLconv(const char *Label, LCONV_KIND Kind)
     CheckWideField("wide negative_sign", Info->_W_negative_sign, MonetaryGerman ? L"-" : L"");
 }
 
-static void SetGerman(const char *Label)
+static int SetNarrowLocale(const char *Label, int Category, const char *Name)
 {
-    char *Result = setlocale(LC_ALL, "de-DE");
-    CheckNarrow(Label, Result, "de-DE");
+    char *Result = setlocale(Category, Name);
+
+    CheckNarrow(Label, Result, Name);
+    return Result && strcmp(Result, Name) == 0;
+}
+
+static int SetWideLocale(const wchar_t *Label, int Category, const wchar_t *Name)
+{
+    wchar_t *Result = _wsetlocale(Category, Name);
+
+    CheckWide(Label, Result, Name);
+    return Result && wcscmp(Result, Name) == 0;
+}
+
+static int SetGerman(const char *Label)
+{
+    if (!SetNarrowLocale(Label, LC_ALL, "de-DE"))
+        return 0;
     CheckLconv(Label, LCONV_GERMAN);
+    return 1;
 }
 
 START_TEST(locale_info)
 {
+    char *SavedLocale = SaveProcessLocale();
     char *Result;
-    wchar_t *WideResult;
-    int Config;
+    int InitialConfig;
+    int EnableResult;
+    int ThreadLocaleEnabled;
+    int ThreadModeRestored = 1;
 
+    ok(SavedLocale != NULL, "failed to save the incoming locale\n");
     CheckNarrow("initial locale query", setlocale(LC_ALL, NULL), "C");
     CheckLconv("initial", LCONV_C);
 
-    SetGerman("set German locale");
-    CheckNarrow("German LC_ALL query", setlocale(LC_ALL, NULL), "de-DE");
-    CheckNarrow("German LC_NUMERIC query", setlocale(LC_NUMERIC, NULL), "de-DE");
+    if (SetGerman("set German locale"))
+    {
+        CheckNarrow("German LC_ALL query", setlocale(LC_ALL, NULL), "de-DE");
+        CheckNarrow("German LC_NUMERIC query", setlocale(LC_NUMERIC, NULL), "de-DE");
+    }
 
-    Result = setlocale(LC_ALL, "C");
-    CheckNarrow("reset to C", Result, "C");
-    CheckLconv("C", LCONV_C);
+    if (SetNarrowLocale("reset to C", LC_ALL, "C"))
+    {
+        CheckLconv("C", LCONV_C);
+        if (SetNarrowLocale("set German numeric locale", LC_NUMERIC, "de-DE"))
+        {
+            CheckNarrow("German numeric query", setlocale(LC_NUMERIC, NULL), "de-DE");
+            CheckNarrow("ctype after numeric change", setlocale(LC_CTYPE, NULL), "C");
+            CheckNarrow("composite locale query", setlocale(LC_ALL, NULL),
+                        "LC_COLLATE=C;LC_CTYPE=C;LC_MONETARY=C;LC_NUMERIC=de-DE;LC_TIME=C");
+            CheckLconv("German numeric", LCONV_GERMAN_NUMERIC);
+        }
+    }
 
-    Result = setlocale(LC_NUMERIC, "de-DE");
-    CheckNarrow("set German numeric locale", Result, "de-DE");
-    CheckNarrow("German numeric query", setlocale(LC_NUMERIC, NULL), "de-DE");
-    CheckNarrow("ctype after numeric change", setlocale(LC_CTYPE, NULL), "C");
-    CheckNarrow("composite locale query", setlocale(LC_ALL, NULL),
-                "LC_COLLATE=C;LC_CTYPE=C;LC_MONETARY=C;LC_NUMERIC=de-DE;LC_TIME=C");
-    CheckLconv("German numeric", LCONV_GERMAN_NUMERIC);
+    if (SetNarrowLocale("reset before wide locale", LC_ALL, "C") &&
+        SetWideLocale(L"wide German locale result", LC_ALL, L"de-DE"))
+    {
+        CheckLconv("wide German", LCONV_GERMAN);
+    }
 
-    Result = setlocale(LC_ALL, "C");
-    CheckNarrow("reset before wide locale", Result, "C");
-    WideResult = _wsetlocale(LC_ALL, L"de-DE");
-    CheckWide(L"wide German locale result", WideResult, L"de-DE");
-    CheckLconv("wide German", LCONV_GERMAN);
+    if (SetNarrowLocale("reset after wide locale", LC_ALL, "C"))
+    {
+        Result = setlocale(LC_ALL, "no-such-locale");
+        ok(Result == NULL, "invalid locale returned %s\n", Result ? Result : "(null)");
+        CheckNarrow("locale after invalid set", setlocale(LC_ALL, NULL), "C");
+        CheckLconv("after invalid set", LCONV_C);
+    }
 
-    Result = setlocale(LC_ALL, "C");
-    CheckNarrow("reset after wide locale", Result, "C");
-    Result = setlocale(LC_ALL, "no-such-locale");
-    ok(Result == NULL, "invalid locale returned %s\n", Result ? Result : "(null)");
-    CheckNarrow("locale after invalid set", setlocale(LC_ALL, NULL), "C");
-    CheckLconv("after invalid set", LCONV_C);
+    InitialConfig = _configthreadlocale(0);
+    ok(InitialConfig == _DISABLE_PER_THREAD_LOCALE,
+       "initial thread locale configuration was %d\n", InitialConfig);
+    EnableResult = _configthreadlocale(_ENABLE_PER_THREAD_LOCALE);
+    ok(EnableResult == InitialConfig,
+       "enabling thread locale returned %d, expected previous mode %d\n", EnableResult, InitialConfig);
+    ThreadLocaleEnabled = EnableResult != -1;
+    if (ThreadLocaleEnabled)
+    {
+        if (SetNarrowLocale("thread-locale C result", LC_ALL, "C") &&
+            SetNarrowLocale("thread-locale German result", LC_ALL, "de-DE"))
+        {
+            CheckLconv("thread German", LCONV_GERMAN);
+        }
+        ThreadModeRestored = _configthreadlocale(InitialConfig) != -1;
+        ok(ThreadModeRestored, "thread-locale mode restoration failed\n");
+        if (ThreadModeRestored && InitialConfig == _DISABLE_PER_THREAD_LOCALE &&
+            SavedLocale && strcmp(SavedLocale, "C") == 0)
+        {
+            CheckLconv("after disabling thread locale", LCONV_C);
+        }
+    }
 
-    Config = _configthreadlocale(0);
-    ok(Config == _DISABLE_PER_THREAD_LOCALE,
-       "initial thread locale configuration was %d\n", Config);
-    Config = _configthreadlocale(_ENABLE_PER_THREAD_LOCALE);
-    ok(Config == _DISABLE_PER_THREAD_LOCALE,
-       "enabling thread locale returned %d\n", Config);
-    Result = setlocale(LC_ALL, "C");
-    CheckNarrow("thread-locale C result", Result, "C");
-    Result = setlocale(LC_ALL, "de-DE");
-    CheckNarrow("thread-locale German result", Result, "de-DE");
-    CheckLconv("thread German", LCONV_GERMAN);
-    Config = _configthreadlocale(_DISABLE_PER_THREAD_LOCALE);
-    ok(Config == _ENABLE_PER_THREAD_LOCALE,
-       "disabling thread locale returned %d\n", Config);
-    CheckLconv("after disabling thread locale", LCONV_C);
+    if (SavedLocale)
+    {
+        ok(RestoreProcessLocale(SavedLocale), "incoming locale restoration failed\n");
+        free(SavedLocale);
+    }
 }

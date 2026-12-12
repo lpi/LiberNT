@@ -9,6 +9,7 @@
 
 #include <locale.h>
 #include <wchar.h>
+#include "locale_testlib.h"
 
 static void CheckWideName(int Category, const wchar_t *Actual, const wchar_t *Expected)
 {
@@ -46,15 +47,38 @@ static void CheckAccessors(const char *Label, int German, int NumericOnly)
 
 START_TEST(locale_accessors)
 {
+    char *SavedLocale = SaveProcessLocale();
+    int GermanSet = 0;
+    int CReset = 0;
+    int NumericSet = 0;
+    int FinalCReset = 0;
+
+    ok(SavedLocale != NULL, "failed to save the incoming locale\n");
     CheckAccessors("initial", 0, 0);
 
-    ok(setlocale(LC_ALL, "de-DE") != NULL, "failed to select the German locale\n");
-    CheckAccessors("German", 1, 0);
+    if (SavedLocale)
+    {
+        GermanSet = setlocale(LC_ALL, "de-DE") != NULL;
+        ok(GermanSet, "failed to select the German locale\n");
+        if (GermanSet)
+            CheckAccessors("German", 1, 0);
 
-    ok(setlocale(LC_ALL, "C") != NULL, "failed to reset the C locale\n");
-    ok(setlocale(LC_NUMERIC, "de-DE") != NULL, "failed to select the German numeric locale\n");
-    CheckAccessors("German numeric", 1, 1);
+        CReset = setlocale(LC_ALL, "C") != NULL;
+        ok(CReset, "failed to reset the C locale\n");
+        if (CReset)
+        {
+            NumericSet = setlocale(LC_NUMERIC, "de-DE") != NULL;
+            ok(NumericSet, "failed to select the German numeric locale\n");
+            if (NumericSet)
+                CheckAccessors("German numeric", 1, 1);
+        }
 
-    ok(setlocale(LC_ALL, "C") != NULL, "failed to restore the C locale\n");
-    CheckAccessors("restored", 0, 0);
+        FinalCReset = setlocale(LC_ALL, "C") != NULL;
+        ok(FinalCReset, "failed to restore the C locale\n");
+        if (FinalCReset)
+            CheckAccessors("restored", 0, 0);
+
+        ok(RestoreProcessLocale(SavedLocale), "incoming locale restoration failed\n");
+        free(SavedLocale);
+    }
 }
