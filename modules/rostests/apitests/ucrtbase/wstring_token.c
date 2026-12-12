@@ -46,18 +46,30 @@ TestWideBasic(void)
     wchar_t Buffer[] = L";one;;two:three;";
     wchar_t *Context = NULL;
     wchar_t *Result;
+    int ContextMatches;
     int Error;
 
     Result = WideTok(Buffer, L";", &Context, &Error);
     CheckWideToken("wide first", Buffer, Result, 1, L"one", Error);
-    ok(Context == Buffer + 5, "wide first context pointer mismatch\n");
+    ContextMatches = Context == Buffer + 5;
+    ok(ContextMatches, "wide first context pointer mismatch\n");
+    if (!ContextMatches)
+        return;
 
     Result = WideTok(NULL, L";:", &Context, &Error);
     CheckWideToken("wide second", Buffer, Result, 6, L"two", Error);
-    ok(Context == Buffer + 10, "wide second context pointer mismatch\n");
+    ContextMatches = Context == Buffer + 10;
+    ok(ContextMatches, "wide second context pointer mismatch\n");
+    if (!ContextMatches)
+        return;
 
     Result = WideTok(NULL, L";", &Context, &Error);
     CheckWideToken("wide third", Buffer, Result, 10, L"three", Error);
+    ContextMatches = Context == Buffer + 16;
+    ok(ContextMatches, "wide third context pointer mismatch\n");
+    if (!ContextMatches)
+        return;
+
     Result = WideTok(NULL, L";", &Context, &Error);
     CheckWideToken("wide end", Buffer, Result, -1, NULL, Error);
     ok(Context != NULL, "wide end context should remain non-NULL\n");
@@ -76,12 +88,21 @@ TestWideIndependentContexts(void)
     wchar_t *FirstContext = NULL;
     wchar_t *SecondContext = NULL;
     wchar_t *Result;
+    int FirstContextMatches;
+    int SecondContextMatches;
     int Error;
 
     Result = WideTok(First, L",", &FirstContext, &Error);
     CheckWideToken("independent first a", First, Result, 0, L"aa", Error);
     Result = WideTok(Second, L";", &SecondContext, &Error);
     CheckWideToken("independent first b", Second, Result, 0, L"xx", Error);
+    FirstContextMatches = FirstContext == First + 3;
+    SecondContextMatches = SecondContext == Second + 3;
+    ok(FirstContextMatches, "independent first context pointer mismatch\n");
+    ok(SecondContextMatches, "independent second context pointer mismatch\n");
+    if (!FirstContextMatches || !SecondContextMatches)
+        return;
+
     Result = WideTok(NULL, L",", &FirstContext, &Error);
     CheckWideToken("independent second a", First, Result, 3, L"bb", Error);
     Result = WideTok(NULL, L";", &SecondContext, &Error);
