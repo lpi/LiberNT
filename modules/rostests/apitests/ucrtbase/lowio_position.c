@@ -11,7 +11,8 @@ START_TEST(lowio_position)
 {
     static const unsigned char Data[10] = "0123456789";
     _invalid_parameter_handler OldHandler = _set_invalid_parameter_handler(LowioInvalidHandler);
-    int Fd = CreateLowioFile("lowiopos-pos.tmp", Data, sizeof(Data));
+    char Path[64];
+    int Fd = CreateLowioFile("pos", Data, sizeof(Data), Path, sizeof(Path));
 
     ok(Fd >= 0, "failed to open test file, fd=%d errno=%d\n", Fd, errno);
     if (Fd < 0)
@@ -78,6 +79,6 @@ START_TEST(lowio_position)
     ResetLowioState();
     CheckLowioCall("lseek-negative-fd", _lseek(-1, 0, SEEK_CUR), -1, EBADF, 0, 1);
 
-    _unlink("lowiopos-pos.tmp");
+    _unlink(Path);
     _set_invalid_parameter_handler(OldHandler);
 }

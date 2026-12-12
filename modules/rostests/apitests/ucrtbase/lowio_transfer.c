@@ -12,7 +12,10 @@ START_TEST(lowio_transfer)
     static const unsigned char Data[10] = "0123456789";
     _invalid_parameter_handler OldHandler = _set_invalid_parameter_handler(LowioInvalidHandler);
     unsigned char Buffer[16];
-    int Fd = CreateLowioFile("lowiopos-io.tmp", Data, sizeof(Data));
+    char Path[64];
+    wchar_t WidePath[64];
+    size_t i;
+    int Fd = CreateLowioFile("io", Data, sizeof(Data), Path, sizeof(Path));
 
     ok(Fd >= 0, "failed to open test file, fd=%d errno=%d\n", Fd, errno);
     if (Fd < 0)
@@ -112,7 +115,13 @@ START_TEST(lowio_transfer)
     ResetLowioState();
     CheckLowioCall("read-high-fd", _read(0x40000000, Buffer, 1), -1, EBADF, 0, 1);
 
-    Fd = _wopen(L"lowiopos-io.tmp", _O_RDONLY | _O_BINARY);
+    for (i = 0; i < ARRAY_SIZE(WidePath); ++i)
+    {
+        WidePath[i] = (unsigned char)Path[i];
+        if (!Path[i])
+            break;
+    }
+    Fd = _wopen(WidePath, _O_RDONLY | _O_BINARY);
     ok(Fd >= 0, "failed to reopen test file read-only, fd=%d errno=%d\n", Fd, errno);
     if (Fd >= 0)
     {
@@ -128,6 +137,6 @@ START_TEST(lowio_transfer)
         CheckLowioCall("close-read-only", _close(Fd), 0, 7, 7, 0);
     }
 
-    _unlink("lowiopos-io.tmp");
+    _unlink(Path);
     _set_invalid_parameter_handler(OldHandler);
 }

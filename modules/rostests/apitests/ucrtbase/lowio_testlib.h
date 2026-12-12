@@ -12,6 +12,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <io.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -46,25 +47,42 @@ static inline void CheckLowioResult(const char *Label, long long Result, long lo
 #define CheckLowioCall(Label, Result, ExpectedResult, ExpectedErrno, ExpectedDosErrno, ExpectedHandlerCalls) \
     CheckLowioResult((Label), (Result), (ExpectedResult), (ExpectedErrno), (ExpectedDosErrno), (ExpectedHandlerCalls))
 
-static inline int CreateLowioFile(const char *Name, const void *Data, size_t Size)
+static inline int CreateLowioFile(const char *Tag, const void *Data, size_t Size,
+                                  char *Path, size_t PathSize)
 {
-    HANDLE File;
-    DWORD Written = 0;
-    int Fd;
+    int Attempt;
 
-    _unlink(Name);
-    File = CreateFileA(Name, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if ((ULONG_PTR)File == (ULONG_PTR)-1)
-        return -1;
-    if (!WriteFile(File, Data, (DWORD)Size, &Written, NULL) || (size_t)Written != Size)
+    for (Attempt = 0; Attempt < 100; ++Attempt)
     {
-        CloseHandle(File);
-        return -1;
-    }
-    CloseHandle(File);
+        int Length = snprintf(Path, PathSize, "lowio-%lu-%s-%d.tmp",
+                              (unsigned long)GetCurrentProcessId(), Tag, Attempt);
+        int Fd;
 
-    Fd = _open(Name, _O_RDWR | _O_BINARY);
-    return Fd;
+        if (Length < 0 || (size_t)Length >= PathSize)
+            return -1;
+
+        errno = 0;
+        Fd = _open(Path, _O_RDWR | _O_CREAT | _O_EXCL | _O_BINARY, 0600);
+        if (Fd >= 0)
+        {
+            if (Size && _write(Fd, Data, (unsigned int)Size) != (int)Size)
+            {
+                _close(Fd);
+                _unlink(Path);
+                return -1;
+            }
+            if (_lseek(Fd, 0, SEEK_SET) != 0)
+            {
+                _close(Fd);
+                _unlink(Path);
+                return -1;
+            }
+            return Fd;
+        }
+        if (errno != EEXIST)
+            break;
+    }
+    return -1;
 }
 
 #endif

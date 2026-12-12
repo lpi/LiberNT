@@ -21,10 +21,12 @@ START_TEST(lowio_descriptors)
     static const unsigned char Data[3] = "abc";
     _invalid_parameter_handler OldHandler = _set_invalid_parameter_handler(LowioInvalidHandler);
     unsigned char Buffer[8];
+    char Path[64];
     int Fd, Dup, Spare, Result;
+    int PipeWrite;
     int PipeFds[2], TextPipeFds[2];
 
-    Fd = CreateLowioFile("lowiodesc.tmp", Data, sizeof(Data));
+    Fd = CreateLowioFile("desc", Data, sizeof(Data), Path, sizeof(Path));
     ok(Fd >= 0, "failed to open test file, fd=%d errno=%d\n", Fd, errno);
     if (Fd < 0)
     {
@@ -49,7 +51,7 @@ START_TEST(lowio_descriptors)
         CheckLowioCall("tell-dup", _tell(Dup), 1, 7, 7, 0);
     }
 
-    Spare = _open("lowiodesc.tmp", _O_RDWR | _O_BINARY);
+    Spare = _open(Path, _O_RDWR | _O_BINARY);
     ok(Spare >= 0, "failed to open spare descriptor, fd=%d errno=%d\n", Spare, errno);
     if (Spare >= 0)
     {
@@ -101,15 +103,19 @@ START_TEST(lowio_descriptors)
     if (Result == 0)
     {
         ResetLowioState();
-        CheckLowioCall("pipe-write", _write(PipeFds[1], "abc", 3), 3, 7, 7, 0);
-        memset(Buffer, 0xcc, sizeof(Buffer));
-        ResetLowioState();
-        CheckLowioCall("pipe-read-two", _read(PipeFds[0], Buffer, 2), 2, 7, 7, 0);
-        CheckPipeData(Buffer, (const unsigned char *)"ab", 2);
-        memset(Buffer, 0xcc, sizeof(Buffer));
-        ResetLowioState();
-        CheckLowioCall("pipe-read-rest", _read(PipeFds[0], Buffer, 2), 1, 7, 7, 0);
-        CheckPipeData(Buffer, (const unsigned char *)"c", 1);
+        PipeWrite = _write(PipeFds[1], "abc", 3);
+        CheckLowioCall("pipe-write", PipeWrite, 3, 7, 7, 0);
+        if (PipeWrite == 3)
+        {
+            memset(Buffer, 0xcc, sizeof(Buffer));
+            ResetLowioState();
+            CheckLowioCall("pipe-read-two", _read(PipeFds[0], Buffer, 2), 2, 7, 7, 0);
+            CheckPipeData(Buffer, (const unsigned char *)"ab", 2);
+            memset(Buffer, 0xcc, sizeof(Buffer));
+            ResetLowioState();
+            CheckLowioCall("pipe-read-rest", _read(PipeFds[0], Buffer, 2), 1, 7, 7, 0);
+            CheckPipeData(Buffer, (const unsigned char *)"c", 1);
+        }
         ResetLowioState();
         CheckLowioCall("pipe-close-in", _close(PipeFds[0]), 0, 7, 7, 0);
         ResetLowioState();
@@ -125,11 +131,15 @@ START_TEST(lowio_descriptors)
     if (Result == 0)
     {
         ResetLowioState();
-        CheckLowioCall("textpipe-write", _write(TextPipeFds[1], "a\nb", 3), 3, 7, 7, 0);
-        memset(Buffer, 0xcc, sizeof(Buffer));
-        ResetLowioState();
-        CheckLowioCall("textpipe-read", _read(TextPipeFds[0], Buffer, 8), 3, 7, 7, 0);
-        CheckPipeData(Buffer, (const unsigned char *)"a\nb", 3);
+        PipeWrite = _write(TextPipeFds[1], "a\nb", 3);
+        CheckLowioCall("textpipe-write", PipeWrite, 3, 7, 7, 0);
+        if (PipeWrite == 3)
+        {
+            memset(Buffer, 0xcc, sizeof(Buffer));
+            ResetLowioState();
+            CheckLowioCall("textpipe-read", _read(TextPipeFds[0], Buffer, 8), 3, 7, 7, 0);
+            CheckPipeData(Buffer, (const unsigned char *)"a\nb", 3);
+        }
         _close(TextPipeFds[0]);
         _close(TextPipeFds[1]);
     }
@@ -161,6 +171,6 @@ START_TEST(lowio_descriptors)
     if (Dup >= 0)
         _close(Dup);
     _close(Fd);
-    _unlink("lowiodesc.tmp");
+    _unlink(Path);
     _set_invalid_parameter_handler(OldHandler);
 }
