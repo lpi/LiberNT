@@ -32,6 +32,7 @@ list(APPEND SOURCE
     DriveOptimizeAvailability.cpp
     ExtractIconEx.cpp
     FileTypeName.cpp
+    GenericFileTypeName.cpp
     FindExecutable.cpp
     FolderReuseObserver.c
     GetDisplayNameOf.cpp

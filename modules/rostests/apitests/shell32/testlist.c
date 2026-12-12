@@ -50,6 +50,7 @@ extern void func_DragDropAlt(void);
 extern void func_DriveOptimizeAvailability(void);
 extern void func_ExtractIconEx(void);
 extern void func_FileTypeName(void);
+extern void func_GenericFileTypeName(void);
 extern void func_FindExecutable(void);
 extern void func_FolderReuseObserver(void);
 extern void func_FolderOptionsControlPanel(void);
@@ -206,6 +207,7 @@ const struct test winetest_testlist[] =
     { "DriveOptimizeAvailability", func_DriveOptimizeAvailability },
     { "ExtractIconEx", func_ExtractIconEx },
     { "FileTypeName", func_FileTypeName },
+    { "GenericFileTypeName", func_GenericFileTypeName },
     { "FindExecutable", func_FindExecutable },
     { "FolderReuseObserver", func_FolderReuseObserver },
     { "FolderOptionsControlPanel", func_FolderOptionsControlPanel },
