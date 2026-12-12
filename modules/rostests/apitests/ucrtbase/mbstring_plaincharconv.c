@@ -9,6 +9,7 @@
 #include <errno.h>
 #include <locale.h>
 #include <mbstring.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct
@@ -110,54 +111,89 @@ static void ToMbb(unsigned int Case, unsigned int C)
     CheckRow("_mbctombb", Case, C, Result, Error);
 }
 
+static char *SaveCTypeLocale(void)
+{
+    const char *Current = setlocale(LC_CTYPE, NULL);
+    char *Copy;
+
+    if (!Current)
+        return NULL;
+    Copy = malloc(strlen(Current) + 1);
+    if (Copy)
+        strcpy(Copy, Current);
+    return Copy;
+}
+
+static int RestoreCTypeLocale(const char *Saved)
+{
+    return setlocale(LC_CTYPE, Saved) != NULL;
+}
+
 START_TEST(mbstring_plaincharconv)
 {
-    ok(setlocale(LC_CTYPE, "C") != NULL, "C locale selection failed\n");
-    ToMbc(1, 0x41);
-    ToMbc(2, 0xb6);
-    ToMbb(3, 0x8260);
-    ToMbb(4, 0x41);
+    char *SavedLocale = SaveCTypeLocale();
+    int CLocaleSet;
+    int JapaneseLocaleSet;
 
-    ok(setlocale(LC_CTYPE, ".932") != NULL, "CP932 locale selection failed\n");
-    ToMbc(5, 0x20);
-    ToMbc(6, 0x41);
-    ToMbc(7, 0x61);
-    ToMbc(8, 0x7e);
-    ToMbc(9, 0x1f);
-    ToMbc(10, 0x7f);
-    ToMbc(11, 0xa0);
-    ToMbc(12, 0xa1);
-    ToMbc(13, 0xa7);
-    ToMbc(14, 0xb1);
-    ToMbc(15, 0xb6);
-    ToMbc(16, 0xc0);
-    ToMbc(17, 0xdc);
-    ToMbc(18, 0xdd);
-    ToMbc(19, 0xde);
-    ToMbc(20, 0xdf);
-    ToMbc(21, 0xe0);
-    ToMbc(22, 0x100);
+    ok(SavedLocale != NULL, "failed to save the incoming LC_CTYPE locale\n");
+    if (SavedLocale)
+    {
+        CLocaleSet = setlocale(LC_CTYPE, "C") != NULL;
+        ok(CLocaleSet, "C locale selection failed\n");
+        if (CLocaleSet)
+        {
+            ToMbc(1, 0x41);
+            ToMbc(2, 0xb6);
+            ToMbb(3, 0x8260);
+            ToMbb(4, 0x41);
+        }
 
-    ToMbb(23, 0x8140);
-    ToMbb(24, 0x8260);
-    ToMbb(25, 0x8281);
-    ToMbb(26, 0x8151);
-    ToMbb(27, 0x8340);
-    ToMbb(28, 0x82a0);
-    ToMbb(29, 0x82a9);
-    ToMbb(30, 0x82aa);
-    ToMbb(31, 0x82ab);
-    ToMbb(32, 0x82ac);
-    ToMbb(33, 0x838f);
-    ToMbb(34, 0x8393);
-    ToMbb(35, 0x8142);
-    ToMbb(36, 0x8141);
-    ToMbb(37, 0x8397);
-    ToMbb(38, 0x41);
-    ToMbb(39, 0x100);
-    ToMbb(40, 0x10000);
+        JapaneseLocaleSet = setlocale(LC_CTYPE, ".932") != NULL;
+        ok(JapaneseLocaleSet, "CP932 locale selection failed\n");
+        if (JapaneseLocaleSet)
+        {
+            ToMbc(5, 0x20);
+            ToMbc(6, 0x41);
+            ToMbc(7, 0x61);
+            ToMbc(8, 0x7e);
+            ToMbc(9, 0x1f);
+            ToMbc(10, 0x7f);
+            ToMbc(11, 0xa0);
+            ToMbc(12, 0xa1);
+            ToMbc(13, 0xa7);
+            ToMbc(14, 0xb1);
+            ToMbc(15, 0xb6);
+            ToMbc(16, 0xc0);
+            ToMbc(17, 0xdc);
+            ToMbc(18, 0xdd);
+            ToMbc(19, 0xde);
+            ToMbc(20, 0xdf);
+            ToMbc(21, 0xe0);
+            ToMbc(22, 0x100);
 
-    ok(setlocale(LC_CTYPE, "C") != NULL, "C locale restoration failed\n");
+            ToMbb(23, 0x8140);
+            ToMbb(24, 0x8260);
+            ToMbb(25, 0x8281);
+            ToMbb(26, 0x8151);
+            ToMbb(27, 0x8340);
+            ToMbb(28, 0x82a0);
+            ToMbb(29, 0x82a9);
+            ToMbb(30, 0x82aa);
+            ToMbb(31, 0x82ab);
+            ToMbb(32, 0x82ac);
+            ToMbb(33, 0x838f);
+            ToMbb(34, 0x8393);
+            ToMbb(35, 0x8142);
+            ToMbb(36, 0x8141);
+            ToMbb(37, 0x8397);
+            ToMbb(38, 0x41);
+            ToMbb(39, 0x100);
+            ToMbb(40, 0x10000);
+        }
+
+        ok(RestoreCTypeLocale(SavedLocale), "incoming LC_CTYPE locale restoration failed\n");
+        free(SavedLocale);
+    }
     ok(CheckedRows == ARRAYSIZE(ExpectedRows), "Expected %u rows, checked %u\n",
        (unsigned int)ARRAYSIZE(ExpectedRows), CheckedRows);
 }

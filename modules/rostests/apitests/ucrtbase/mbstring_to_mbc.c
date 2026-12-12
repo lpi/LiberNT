@@ -89,33 +89,34 @@ START_TEST(mbstring_to_mbc)
 
     ok(CLocale != NULL, "C locale creation failed\n");
     ok(Japanese != NULL, "CP932 locale creation failed\n");
-    if (!CLocale || !Japanese)
-        return;
 
-
-    ToMbc(10, 1, Japanese, 0x20);
-    ToMbc(11, 1, Japanese, 0x41);
-    ToMbc(12, 1, Japanese, 0x61);
-    ToMbc(13, 1, Japanese, 0x7e);
-    ToMbc(14, 1, Japanese, 0x1f);
-    ToMbc(15, 1, Japanese, 0x7f);
-    ToMbc(16, 1, Japanese, 0xa0);
-    ToMbc(17, 1, Japanese, 0xa1);
-    ToMbc(18, 1, Japanese, 0xa7);
-    ToMbc(19, 1, Japanese, 0xb1);
-    ToMbc(20, 1, Japanese, 0xb6);
-    ToMbc(21, 1, Japanese, 0xc0);
-    ToMbc(22, 1, Japanese, 0xdc);
-    ToMbc(23, 1, Japanese, 0xdd);
-    ToMbc(24, 1, Japanese, 0xde);
-    ToMbc(25, 1, Japanese, 0xdf);
-    ToMbc(26, 1, Japanese, 0xe0);
-    ToMbc(27, 1, Japanese, 0x100);
-    ToMbc(28, 0, CLocale, 0x41);
-    ToMbc(29, 0, CLocale, 0xb6);
-
+    if (CLocale && Japanese)
+    {
+        ToMbc(10, 1, Japanese, 0x20);
+        ToMbc(11, 1, Japanese, 0x41);
+        ToMbc(12, 1, Japanese, 0x61);
+        ToMbc(13, 1, Japanese, 0x7e);
+        ToMbc(14, 1, Japanese, 0x1f);
+        ToMbc(15, 1, Japanese, 0x7f);
+        ToMbc(16, 1, Japanese, 0xa0);
+        ToMbc(17, 1, Japanese, 0xa1);
+        ToMbc(18, 1, Japanese, 0xa7);
+        ToMbc(19, 1, Japanese, 0xb1);
+        ToMbc(20, 1, Japanese, 0xb6);
+        ToMbc(21, 1, Japanese, 0xc0);
+        ToMbc(22, 1, Japanese, 0xdc);
+        ToMbc(23, 1, Japanese, 0xdd);
+        ToMbc(24, 1, Japanese, 0xde);
+        ToMbc(25, 1, Japanese, 0xdf);
+        ToMbc(26, 1, Japanese, 0xe0);
+        ToMbc(27, 1, Japanese, 0x100);
+        ToMbc(28, 0, CLocale, 0x41);
+        ToMbc(29, 0, CLocale, 0xb6);
+    }
     ok(CheckedRows == ARRAYSIZE(ExpectedRows), "Expected %u rows, checked %u\n",
        (unsigned int)ARRAYSIZE(ExpectedRows), CheckedRows);
-    _free_locale(CLocale);
-    _free_locale(Japanese);
+    if (CLocale)
+        _free_locale(CLocale);
+    if (Japanese)
+        _free_locale(Japanese);
 }

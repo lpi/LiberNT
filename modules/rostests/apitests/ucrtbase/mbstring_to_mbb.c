@@ -89,33 +89,34 @@ START_TEST(mbstring_to_mbb)
 
     ok(CLocale != NULL, "C locale creation failed\n");
     ok(Japanese != NULL, "CP932 locale creation failed\n");
-    if (!CLocale || !Japanese)
-        return;
 
-
-    ToMbb(40, 1, Japanese, 0x8140);
-    ToMbb(41, 1, Japanese, 0x8260);
-    ToMbb(42, 1, Japanese, 0x8281);
-    ToMbb(43, 1, Japanese, 0x8151);
-    ToMbb(44, 1, Japanese, 0x8340);
-    ToMbb(45, 1, Japanese, 0x82a0);
-    ToMbb(46, 1, Japanese, 0x82a9);
-    ToMbb(47, 1, Japanese, 0x82aa);
-    ToMbb(48, 1, Japanese, 0x82ab);
-    ToMbb(49, 1, Japanese, 0x82ac);
-    ToMbb(50, 1, Japanese, 0x838f);
-    ToMbb(51, 1, Japanese, 0x8393);
-    ToMbb(52, 1, Japanese, 0x8142);
-    ToMbb(53, 1, Japanese, 0x8141);
-    ToMbb(54, 1, Japanese, 0x8397);
-    ToMbb(55, 1, Japanese, 0x41);
-    ToMbb(56, 1, Japanese, 0x100);
-    ToMbb(57, 1, Japanese, 0x10000);
-    ToMbb(58, 0, CLocale, 0x8260);
-    ToMbb(59, 0, CLocale, 0x41);
-
+    if (CLocale && Japanese)
+    {
+        ToMbb(40, 1, Japanese, 0x8140);
+        ToMbb(41, 1, Japanese, 0x8260);
+        ToMbb(42, 1, Japanese, 0x8281);
+        ToMbb(43, 1, Japanese, 0x8151);
+        ToMbb(44, 1, Japanese, 0x8340);
+        ToMbb(45, 1, Japanese, 0x82a0);
+        ToMbb(46, 1, Japanese, 0x82a9);
+        ToMbb(47, 1, Japanese, 0x82aa);
+        ToMbb(48, 1, Japanese, 0x82ab);
+        ToMbb(49, 1, Japanese, 0x82ac);
+        ToMbb(50, 1, Japanese, 0x838f);
+        ToMbb(51, 1, Japanese, 0x8393);
+        ToMbb(52, 1, Japanese, 0x8142);
+        ToMbb(53, 1, Japanese, 0x8141);
+        ToMbb(54, 1, Japanese, 0x8397);
+        ToMbb(55, 1, Japanese, 0x41);
+        ToMbb(56, 1, Japanese, 0x100);
+        ToMbb(57, 1, Japanese, 0x10000);
+        ToMbb(58, 0, CLocale, 0x8260);
+        ToMbb(59, 0, CLocale, 0x41);
+    }
     ok(CheckedRows == ARRAYSIZE(ExpectedRows), "Expected %u rows, checked %u\n",
        (unsigned int)ARRAYSIZE(ExpectedRows), CheckedRows);
-    _free_locale(CLocale);
-    _free_locale(Japanese);
+    if (CLocale)
+        _free_locale(CLocale);
+    if (Japanese)
+        _free_locale(Japanese);
 }
