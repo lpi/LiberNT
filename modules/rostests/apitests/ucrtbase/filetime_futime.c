@@ -15,6 +15,8 @@
 #include <time.h>
 #include <wchar.h>
 
+#include "filetime_testlib.h"
+
 static unsigned InvalidParameters;
 
 static void __cdecl
@@ -31,18 +33,21 @@ static void ResetState(void)
     _doserrno = 0;
 }
 
-static void CreateTimeFile(const char *Path)
+static int CreateTimeFile(const char *Path)
 {
     int Fd;
+    int WriteResult;
+    int CloseResult;
 
-    _unlink(Path);
-    Fd = _open(Path, _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY, _S_IREAD | _S_IWRITE);
+    Fd = _open(Path, _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY, _S_IREAD | _S_IWRITE);
     ok(Fd >= 0, "create %s fd %d errno %d\n", Path, Fd, errno);
-    if (Fd >= 0)
-    {
-        ok(_write(Fd, "time", 4) == 4, "write %s errno %d\n", Path, errno);
-        ok(_close(Fd) == 0, "close %s errno %d\n", Path, errno);
-    }
+    if (Fd < 0)
+        return 0;
+    WriteResult = _write(Fd, "time", 4);
+    ok(WriteResult == 4, "write %s errno %d\n", Path, errno);
+    CloseResult = _close(Fd);
+    ok(CloseResult == 0, "close %s errno %d\n", Path, errno);
+    return WriteResult == 4 && CloseResult == 0;
 }
 
 static void CheckTimes(const char *Label, const char *Path, __time64_t InputAccess,
@@ -53,7 +58,13 @@ static void CheckTimes(const char *Label, const char *Path, __time64_t InputAcce
 
     memset(&Stat, 0xaa, sizeof(Stat));
     ResetState();
-    ok(_stat64(Path, &Stat) == 0, "%s stat errno %d\n", Label, errno);
+    {
+        int StatResult = _stat64(Path, &Stat);
+
+        ok(StatResult == 0, "%s stat errno %d\n", Label, errno);
+        if (StatResult != 0)
+            return;
+    }
     ok(Stat.st_mode == (_S_IFREG | 0666), "%s mode %04x\n", Label, Stat.st_mode);
     ok(Stat.st_mtime == ExpectedModify, "%s mtime %lld expected %lld\n",
        Label, (long long)Stat.st_mtime, (long long)ExpectedModify);
@@ -120,7 +131,13 @@ static void CheckRejectedTimes(const char *Label, int Fd, __time64_t Value,
     ok(InvalidParameters == 0, "%s invalid %u\n", Label, InvalidParameters);
     memset(&Stat, 0, sizeof(Stat));
     ResetState();
-    ok(_stat64("ftfutime-file.tmp", &Stat) == 0, "%s stat errno %d\n", Label, errno);
+    {
+        int StatResult = _stat64("ftfutime-file.tmp", &Stat);
+
+        ok(StatResult == 0, "%s stat errno %d\n", Label, errno);
+        if (StatResult != 0)
+            return;
+    }
     ok(Stat.st_mtime == UnchangedModify, "%s mtime %lld expected unchanged %lld\n",
        Label, (long long)Stat.st_mtime, (long long)UnchangedModify);
 }
@@ -145,53 +162,92 @@ START_TEST(filetime_futime)
     struct __utimbuf32 Times;
     __time64_t Start;
     __time64_t End;
-    int Fd;
+    int Fd = -1;
+    int ClosedFd = -1;
     int Result;
+    int SetupOk;
+    int FixtureOk;
+    int CloseResult;
+    _invalid_parameter_handler OldHandler;
 
-    _set_thread_local_invalid_parameter_handler(CountInvalidParameter);
-
-    CreateTimeFile("ftfutime-file.tmp");
-    Fd = OpenTimeFile("ftfutime-file.tmp", _O_RDWR);
-    CheckFutime32(Fd);
-    CheckFutime64(Fd);
-
-    Start = _time64(NULL);
-    ResetState();
-    Result = _futime32(Fd, NULL);
-    End = _time64(NULL);
-    ok(Result == 0, "nulltime rc %d\n", Result);
-    ok(errno == 0, "nulltime errno %d\n", errno);
-    ok((unsigned long)_doserrno == 0, "nulltime doserrno %lu\n", (unsigned long)_doserrno);
-    ok(InvalidParameters == 0, "nulltime invalid %u\n", InvalidParameters);
+    OldHandler = _set_thread_local_invalid_parameter_handler(CountInvalidParameter);
+    SetupOk = FileTimeEnter();
+    ok(SetupOk, "fixture directory setup failed\n");
+    if (!SetupOk)
     {
-        struct _stat64 Stat;
-
-        memset(&Stat, 0, sizeof(Stat));
-        ResetState();
-        ok(_stat64("ftfutime-file.tmp", &Stat) == 0, "nulltime stat errno %d\n", errno);
-        ok(Stat.st_mtime + 4 >= Start && Stat.st_mtime <= End + 4,
-           "nulltime mtime %lld outside %lld..%lld\n", (long long)Stat.st_mtime,
-           (long long)Start, (long long)End);
-        ok(Stat.st_atime != 0, "nulltime atime zero\n");
+        _set_thread_local_invalid_parameter_handler(OldHandler);
+        return;
     }
 
-    CheckFutime32(Fd);
-    CheckRejectedTimes("zero", Fd, 0, 1118147696);
-    CheckRejectedTimes("negative", Fd, -1, 1118147696);
-    ok(_close(Fd) == 0, "close write fd errno %d\n", errno);
+    FixtureOk = CreateTimeFile("ftfutime-file.tmp");
+    if (FixtureOk)
+    {
+        Fd = OpenTimeFile("ftfutime-file.tmp", _O_RDWR);
+        if (Fd >= 0)
+        {
+            CheckFutime32(Fd);
+            CheckFutime64(Fd);
 
-    Fd = OpenTimeFile("ftfutime-file.tmp", _O_RDONLY);
-    Times.actime = 981201600;
-    Times.modtime = 1118147696;
-    ResetState();
-    Result = _futime32(Fd, &Times);
-    ok(Result == -1, "readonly fd rc %d\n", Result);
-    ok(errno == EINVAL, "readonly fd errno %d\n", errno);
-    ok((unsigned long)_doserrno == 0, "readonly fd doserrno %lu\n", (unsigned long)_doserrno);
-    ok(InvalidParameters == 0, "readonly fd invalid %u\n", InvalidParameters);
-    ok(_close(Fd) == 0, "close readonly fd errno %d\n", errno);
+            Start = _time64(NULL);
+            ResetState();
+            Result = _futime32(Fd, NULL);
+            End = _time64(NULL);
+            ok(Result == 0, "nulltime rc %d\n", Result);
+            ok(errno == 0, "nulltime errno %d\n", errno);
+            ok((unsigned long)_doserrno == 0, "nulltime doserrno %lu\n", (unsigned long)_doserrno);
+            ok(InvalidParameters == 0, "nulltime invalid %u\n", InvalidParameters);
+            {
+                struct _stat64 Stat;
+                int StatResult;
+
+                memset(&Stat, 0, sizeof(Stat));
+                ResetState();
+                StatResult = _stat64("ftfutime-file.tmp", &Stat);
+                ok(StatResult == 0, "nulltime stat errno %d\n", errno);
+                if (StatResult == 0)
+                {
+                    ok(Stat.st_mtime + 4 >= Start && Stat.st_mtime <= End + 4,
+                       "nulltime mtime %lld outside %lld..%lld\n", (long long)Stat.st_mtime,
+                       (long long)Start, (long long)End);
+                    ok(Stat.st_atime != 0, "nulltime atime zero\n");
+                }
+            }
+
+            CheckFutime32(Fd);
+            CheckRejectedTimes("zero", Fd, 0, 1118147696);
+            CheckRejectedTimes("negative", Fd, -1, 1118147696);
+            CloseResult = _close(Fd);
+            ok(CloseResult == 0, "close write fd errno %d\n", errno);
+            if (CloseResult == 0)
+                ClosedFd = Fd;
+        }
+    }
+
+    Fd = -1;
+    if (FixtureOk)
+    {
+        Fd = OpenTimeFile("ftfutime-file.tmp", _O_RDONLY);
+        if (Fd >= 0)
+        {
+            Times.actime = 981201600;
+            Times.modtime = 1118147696;
+            ResetState();
+            Result = _futime32(Fd, &Times);
+            ok(Result == -1, "readonly fd rc %d\n", Result);
+            ok(errno == EINVAL, "readonly fd errno %d\n", errno);
+            ok((unsigned long)_doserrno == 0, "readonly fd doserrno %lu\n", (unsigned long)_doserrno);
+            ok(InvalidParameters == 0, "readonly fd invalid %u\n", InvalidParameters);
+            CloseResult = _close(Fd);
+            ok(CloseResult == 0, "close readonly fd errno %d\n", errno);
+            if (CloseResult == 0)
+                ClosedFd = Fd;
+        }
+    }
 
     CheckBadDescriptor("badfd", -1);
-    CheckBadDescriptor("closed", Fd);
+    if (ClosedFd >= 0)
+        CheckBadDescriptor("closed", ClosedFd);
     _unlink("ftfutime-file.tmp");
+    FileTimeLeave();
+    _set_thread_local_invalid_parameter_handler(OldHandler);
 }
