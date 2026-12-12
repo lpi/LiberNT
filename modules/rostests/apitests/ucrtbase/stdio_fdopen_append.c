@@ -14,6 +14,8 @@
 #include <string.h>
 #include <wchar.h>
 
+#include "stdio_fdopen_testlib.h"
+
 static void SeedFile(const char *Path)
 {
     FILE *File = fopen(Path, "wb");
@@ -55,8 +57,11 @@ static void CheckAppendWithoutFlag(const char *Label, int Wide)
     char Data[8] = {0};
     int CloseResult;
 
-    sprintf(Path, "stdio-fdopen-%c.tmp", Wide ? 'w' : 'n');
-    remove(Path);
+    if (!ReserveFdopenFixture(Path, sizeof(Path), Wide ? "append-wide" : "append-narrow"))
+    {
+        ok(0, "%s failed to reserve a unique fdopen fixture\n", Label);
+        return;
+    }
     SeedFile(Path);
 
     errno = 0;
@@ -64,7 +69,10 @@ static void CheckAppendWithoutFlag(const char *Label, int Wide)
     ok(Fd >= 0, "%s _open failed with errno %d\n", Label, errno);
     ok(errno == 0, "%s _open left errno %d\n", Label, errno);
     if (Fd < 0)
+    {
+        remove(Path);
         return;
+    }
 
     errno = 0;
     Stream = Wide ? _wfdopen(Fd, L"a+b") : _fdopen(Fd, "a+b");

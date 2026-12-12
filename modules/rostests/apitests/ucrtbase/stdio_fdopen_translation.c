@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "stdio_fdopen_testlib.h"
+
 static void CheckFileBytes(const char *Path, const char *Expected, size_t ExpectedLength)
 {
     char Data[16] = {0};
@@ -35,13 +37,20 @@ static void CheckFileBytes(const char *Path, const char *Expected, size_t Expect
 static void CheckTranslation(const char *Label, int OpenBinary, const char *Mode,
                              const char *Expected, size_t ExpectedLength)
 {
-    static const char Path[] = "stdio-fdopen-translate.tmp";
+    char Path[64];
+    char Tag[8];
     int Flags = _O_CREAT | _O_TRUNC | _O_RDWR | (OpenBinary ? _O_BINARY : _O_TEXT);
     int Fd;
     FILE *Stream;
     int CloseResult;
 
-    remove(Path);
+    snprintf(Tag, sizeof(Tag), "%c%s", OpenBinary ? 'b' : 't', Mode);
+    if (!ReserveFdopenFixture(Path, sizeof(Path), Tag))
+    {
+        ok(0, "%s failed to reserve a unique fdopen fixture\n", Label);
+        return;
+    }
+
     errno = 0;
     Fd = _open(Path, Flags, 0644);
     ok(Fd >= 0, "%s _open failed with errno %d\n", Label, errno);
@@ -50,7 +59,10 @@ static void CheckTranslation(const char *Label, int OpenBinary, const char *Mode
     else
         ok(errno == 0, "%s binary _open left errno %d\n", Label, errno);
     if (Fd < 0)
+    {
+        remove(Path);
         return;
+    }
 
     errno = 0;
     Stream = _fdopen(Fd, Mode);

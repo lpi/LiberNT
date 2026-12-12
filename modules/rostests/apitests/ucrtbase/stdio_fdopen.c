@@ -14,6 +14,8 @@
 #include <string.h>
 #include <wchar.h>
 
+#include "stdio_fdopen_testlib.h"
+
 static unsigned int InvalidCalls;
 
 static void __cdecl CountInvalid(const wchar_t *Expression,
@@ -53,17 +55,21 @@ static void CheckFailedFdopen(int Fd, const char *Mode, const char *Label,
 
 START_TEST(stdio_fdopen)
 {
-    static const char Path[] = "stdio-fdopen-test.tmp";
+    char Path[64];
     int Fd, Result;
     FILE *Stream;
     char Buffer[8];
+    _invalid_parameter_handler Previous;
+    int HavePath = ReserveFdopenFixture(Path, sizeof(Path), "main");
 
-    _set_thread_local_invalid_parameter_handler(CountInvalid);
-    remove(Path);
+    ok(HavePath, "failed to reserve a unique fdopen fixture\n");
+    if (!HavePath)
+        return;
 
+    Previous = _set_thread_local_invalid_parameter_handler(CountInvalid);
     Fd = OpenTestFile(Path);
     if (Fd < 0)
-        return;
+        goto Cleanup;
 
     errno = 0;
     Stream = _fdopen(Fd, "r+b");
@@ -126,7 +132,6 @@ START_TEST(stdio_fdopen)
         ok(errno == 0, "_close after invalid mode errno was %d\n", errno);
     }
 
-    remove(Path);
     Fd = OpenTestFile(Path);
     if (Fd >= 0)
     {
@@ -153,5 +158,8 @@ START_TEST(stdio_fdopen)
     ok(Fd >= 0, "reopen after wide close failed with errno %d\n", errno);
     if (Fd >= 0)
         _close(Fd);
+
+Cleanup:
     remove(Path);
+    _set_thread_local_invalid_parameter_handler(Previous);
 }
