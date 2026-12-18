@@ -67,7 +67,7 @@ TestBasics(void)
     ok(creal(z) == 3.0 && cimag(z) == 4.0, "_Cbuild: (%g, %g)\n", creal(z), cimag(z));
     ok(cabs(z) == 5.0, "cabs(3+4i) = %.17g\n", cabs(z));
     ok(norm(z) == 25.0, "norm(3+4i) = %.17g\n", norm(z));
-    ok(carg(z) == atan2(4.0, 3.0), "carg(3+4i) = %.17g\n", carg(z));
+    ok(Same(carg(z), atan2(4.0, 3.0)), "carg(3+4i) = %.17g\n", carg(z));
     w = conj(z);
     check_same(w, 3.0, -4.0, "conj(3+4i)");
     w = conj(_Cbuild(1.0, 0.0));
@@ -78,7 +78,7 @@ TestBasics(void)
     w = _Cmulcr(_Cbuild(1.0, 2.0), 3.0);
     check_same(w, 3.0, 6.0, "_Cmulcr((1+2i)*3)");
 
-    ok(carg(_Cbuild(-1.0, 0.0)) == PI && carg(_Cbuild(-1.0, -0.0)) == -PI, "carg on the negative real axis\n");
+    ok(Same(carg(_Cbuild(-1.0, 0.0)), PI) && Same(carg(_Cbuild(-1.0, -0.0)), -PI), "carg on the negative real axis\n");
     ok(cabs(_Cbuild(INFINITY, NAN)) == INFINITY, "cabs(inf+iNaN) = %g\n", cabs(_Cbuild(INFINITY, NAN)));
     ok(cabs(_Cbuild(DBL_MAX, DBL_MAX)) == INFINITY, "cabs did not overflow\n");
     ok(cabs(_Cbuild(1e300, 1e300)) > 1e300, "cabs(1e300+1e300i) = %g\n", cabs(_Cbuild(1e300, 1e300)));
