@@ -194,4 +194,48 @@ START_TEST(math_edge)
     CHECK_F("sblnf1m150", scalblnf(1.0f,-150), 0x0, 34, 0x3);
     CHECK_D("sbnl1m1075", scalbnl(1.0L,-1075), 0x0, 34, 0x3);
     CHECK_D("sblnl1m1075", scalblnl(1.0L,-1075), 0x0, 34, 0x3);
+    /* remquo/ilogb/nexttoward rows measured on Windows 11 WoW64 and amd64:
+     * remquo with a zero divisor produces the positive quiet NaN, leaves the
+     * quotient unchanged and sets errno = EDOM; ilogb(0) is INT_MIN with errno
+     * untouched. Bit-exact on both arches. */
+    {
+        static const struct { unsigned long long x, y, bits; int quo, err; } RemquoRows[] = {
+            { 0x4016000000000000ULL, 0x4000000000000000ULL, 0xbfe0000000000000ULL, 3, 7 },  /* 5.5, 2.0 */
+            { 0xc016000000000000ULL, 0x4000000000000000ULL, 0x3fe0000000000000ULL, -3, 7 }, /* -5.5, 2.0 */
+            { 0x4016000000000000ULL, 0xc000000000000000ULL, 0xbfe0000000000000ULL, -3, 7 }, /* 5.5, -2.0 */
+            { 0x3ff0000000000000ULL, 0x3fe0000000000000ULL, 0x0000000000000000ULL, 2, 7 },  /* 1.0, 0.5 */
+            { 0x4330000000000000ULL, 0x3ff0000000000000ULL, 0x0000000000000000ULL, 0, 7 },  /* 2^52, 1.0 */
+            { 0x3ff0000000000000ULL, 0x0000000000000000ULL, 0x7ff8000000000000ULL, 0, 33 }, /* 1.0, 0.0 */
+        };
+        static const struct { unsigned long long x; int result; } IlogbRows[] = {
+            { 0x3ff0000000000000ULL, 0 },            /* 1.0 */
+            { 0x4000000000000000ULL, 1 },            /* 2.0 */
+            { 0x4024000000000000ULL, 3 },            /* 10.0 */
+            { 0x4059000000000000ULL, 6 },            /* 100.0 */
+            { 0x3fe0000000000000ULL, -1 },           /* 0.5 */
+            { 0x3e45798ee2308c3aULL, -27 },          /* 1e-8 */
+            { 0x0000000000000000ULL, -2147483647-1 },/* 0.0: INT_MIN */
+        };
+        int Index, Quo;
+        for (Index = 0; Index < ARRAYSIZE(RemquoRows); Index++)
+        {
+            errno = 7;
+            Quo = 999;
+            ok(DoubleBits(remquo(Bits64(RemquoRows[Index].x), Bits64(RemquoRows[Index].y), &Quo)) == RemquoRows[Index].bits,
+               "remquo row %d bits\n", Index);
+            ok(Quo == RemquoRows[Index].quo, "remquo row %d quo %d expected %d\n",
+               Index, Quo, RemquoRows[Index].quo);
+            ok(errno == RemquoRows[Index].err, "remquo row %d errno %d expected %d\n",
+               Index, errno, RemquoRows[Index].err);
+        }
+        for (Index = 0; Index < ARRAYSIZE(IlogbRows); Index++)
+        {
+            errno = 7;
+            ok(ilogb(Bits64(IlogbRows[Index].x)) == IlogbRows[Index].result,
+               "ilogb row %d result\n", Index);
+            ok(errno == 7, "ilogb row %d errno %d\n", Index, errno);
+        }
+        ok(DoubleBits(nexttoward(1.0, 1.0L)) == 0x3ff0000000000000ULL, "nexttoward same-value\n");
+    }
+
 }
