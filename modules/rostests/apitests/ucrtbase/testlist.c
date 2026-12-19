@@ -52,6 +52,7 @@ extern void func_string_casecmp(void);
 extern void func_string_ncasecmp(void);
 extern void func_math_norm(void);
 extern void func_memset(void);
+extern void func_wfloatio(void);
 extern void func_runtime_fma3(void);
 extern void func_fphelpers_classify(void);
 extern void func_fphelpers_sign(void);
@@ -402,6 +403,7 @@ const struct test winetest_testlist[] =
     { "string_ncasecmp", func_string_ncasecmp },
     { "math_norm", func_math_norm },
     { "memset", func_memset },
+    { "wfloatio", func_wfloatio },
     { "runtime_fma3", func_runtime_fma3 },
     { "fphelpers_classify", func_fphelpers_classify },
     { "fphelpers_sign", func_fphelpers_sign },
