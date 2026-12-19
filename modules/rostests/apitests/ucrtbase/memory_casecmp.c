@@ -301,7 +301,7 @@ static const MEMCMP_ROW Locale932Rows[] =
     { 17, 8, 97, 7 },
 };
 
-static void CheckRows(const char *Mode, const MEMCMP_ROW *Rows, size_t Count, _locale_t Locale, int UseLocale)
+static void CheckRows(const char *Mode, const MEMCMP_ROW *Rows, size_t Count, _locale_t Locale, int UseLocale, int AsciiFastPath)
 {
     size_t Index;
 
@@ -310,6 +310,7 @@ static void CheckRows(const char *Mode, const MEMCMP_ROW *Rows, size_t Count, _l
         int Pair = Rows[Index].Pair;
         int Result;
         int Error;
+        int Expected;
 
         errno = 7;
         if (UseLocale)
@@ -317,20 +318,27 @@ static void CheckRows(const char *Mode, const MEMCMP_ROW *Rows, size_t Count, _l
         else
             Result = _memicmp(LeftInputs[Pair], RightInputs[Pair], Rows[Index].Count);
         Error = errno;
-        ok(Result == Rows[Index].Result && Error == Rows[Index].Error,
+        Expected = Rows[Index].Result;
+        /* The ascii fast path of the 32-bit Windows ucrtbase normalizes the
+           comparison outcome to -1/0/+1 while the 64-bit build returns the
+           byte-difference magnitude; the locale-aware paths return the
+           magnitude on both. */
+        if (AsciiFastPath && sizeof(void *) == 4)
+            Expected = (Expected > 0) - (Expected < 0);
+        ok(Result == Expected && Error == Rows[Index].Error,
            "%s row %Iu: expected %d/%d, got %d/%d\n",
-           Mode, Index, Rows[Index].Result, Rows[Index].Error, Result, Error);
+           Mode, Index, Expected, Rows[Index].Error, Result, Error);
     }
 }
 
-static void RunPlainRows(const char *Mode, const MEMCMP_ROW *Rows, size_t Count)
+static void RunPlainRows(const char *Mode, const MEMCMP_ROW *Rows, size_t Count, int AsciiFastPath)
 {
-    CheckRows(Mode, Rows, Count, NULL, 0);
+    CheckRows(Mode, Rows, Count, NULL, 0, AsciiFastPath);
 }
 
 static void RunLocaleRows(const char *Mode, const MEMCMP_ROW *Rows, size_t Count, _locale_t Locale)
 {
-    CheckRows(Mode, Rows, Count, Locale, 1);
+    CheckRows(Mode, Rows, Count, Locale, 1, 0);
 }
 
 START_TEST(memory_casecmp)
@@ -341,7 +349,7 @@ START_TEST(memory_casecmp)
     LocaleName = setlocale(LC_ALL, "C");
     ok(LocaleName != NULL && strcmp(LocaleName, "C") == 0,
        "Could not select the C locale: %s\n", LocaleName ? LocaleName : "null");
-    RunPlainRows("C", CRows, ARRAYSIZE(CRows));
+    RunPlainRows("C", CRows, ARRAYSIZE(CRows), 1);
 
     Japanese = _create_locale(LC_CTYPE, ".932");
     ok(Japanese != NULL, "Could not create the CP932 locale\n");
@@ -351,7 +359,7 @@ START_TEST(memory_casecmp)
     LocaleName = setlocale(LC_ALL, "Japanese_Japan.932");
     ok(LocaleName != NULL && strcmp(LocaleName, "Japanese_Japan.932") == 0,
        "Could not select the Japanese locale: %s\n", LocaleName ? LocaleName : "null");
-    RunPlainRows("locale932", Locale932Rows, ARRAYSIZE(Locale932Rows));
+    RunPlainRows("locale932", Locale932Rows, ARRAYSIZE(Locale932Rows), 0);
 
     if (Japanese)
         _free_locale(Japanese);
