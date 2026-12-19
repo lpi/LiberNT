@@ -30,6 +30,7 @@ list(APPEND SOURCE
     mbstring_search.c
     math_norm.c
     memset.c
+    scanfp.c
     runtime_fma3.c
     fpclass_helpers_classify.c
     fpclass_helpers_sign.c
