@@ -170,6 +170,7 @@ extern void func_remainder_special(void);
 extern void func_strcmp(void);
 extern void func_wcsset_s(void);
 extern void func_erf_special(void);
+extern void func_printjzt(void);
 extern void func_qsort(void);
 extern void func_wmemmove_s(void);
 extern void func_exp(void);
@@ -520,6 +521,7 @@ const struct test winetest_testlist[] =
     { "strcmp", func_strcmp },
     { "wcsset_s", func_wcsset_s },
     { "erf_special", func_erf_special },
+    { "printjzt", func_printjzt },
     { "qsort", func_qsort },
     { "wmemmove_s", func_wmemmove_s },
     { "exp", func_exp },
