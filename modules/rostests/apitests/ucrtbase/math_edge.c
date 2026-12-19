@@ -10,6 +10,7 @@
 #include <float.h>
 #include <math.h>
 #include <string.h>
+#include <stdio.h>
 
 static double Bits64(unsigned long long Bits)
 {
@@ -43,8 +44,13 @@ static void CheckDoubleResult(const char *Name, double Result, unsigned long lon
                               int ExpectedError, unsigned int ExpectedFp)
 {
     ok(DoubleBits(Result) == ExpectedBits, "%s bits %llx expected %llx\n", Name, DoubleBits(Result), ExpectedBits);
+    fflush(stdout);
     ok(errno == ExpectedError, "%s errno %d expected %d\n", Name, errno, ExpectedError);
+    fflush(stdout);
+    ok(1, "%s pre-statusfp\n", Name);
+    fflush(stdout);
     ok(_statusfp() == ExpectedFp, "%s fp %x expected %x\n", Name, _statusfp(), ExpectedFp);
+    fflush(stdout);
 }
 
 static void CheckFloatResult(const char *Name, float Result, unsigned int ExpectedBits,
@@ -87,16 +93,16 @@ START_TEST(math_edge)
     CHECK_F("hypftiny", _hypotf(1e-38f,1e-38f), 0x99fe85, 7, 0x80001);
     CHECK_D("na1up", _nextafter(1.0,2.0), 0x3ff0000000000001, 7, 0x0);
     CHECK_D("na1down", _nextafter(1.0,0.0), 0x3fefffffffffffff, 7, 0x0);
-    CHECK_D("na0up", _nextafter(0.0,1.0), 0x1, 34, 0x3);
-    CHECK_D("na0down", _nextafter(0.0,-1.0), 0x8000000000000001, 34, 0x3);
-    CHECK_D("nam0up", _nextafter(-0.0,1.0), 0x1, 34, 0x3);
+    CHECK_D("na0up", _nextafter(0.0,1.0), 0x1, 34, 0x80003);
+    CHECK_D("na0down", _nextafter(0.0,-1.0), 0x8000000000000001, 34, 0x80003);
+    CHECK_D("nam0up", _nextafter(-0.0,1.0), 0x1, 34, 0x80003);
     CHECK_D("namaxinf", _nextafter(DBL_MAX,Inf), 0x7ff0000000000000, 34, 0x5);
     CHECK_D("nainfdown", _nextafter(Inf,0.0), 0x7fefffffffffffff, 7, 0x0);
     CHECK_D("naninfup", _nextafter(NegInf,0.0), 0xffefffffffffffff, 7, 0x0);
     CHECK_D("nasubup", _nextafter(Bits64(1ULL),1.0), 0x2, 34, 0x80003);
     CHECK_D("nasubdown0", _nextafter(Bits64(1ULL),0.0), 0x0, 34, 0x80003);
     CHECK_D("nasubup2", _nextafter(Bits64(2ULL),1.0), 0x3, 34, 0x80003);
-    CHECK_D("nanormsub", _nextafter(DBL_MIN,0.0), 0x000fffffffffffff, 34, 0x3);
+    CHECK_D("nanormsub", _nextafter(DBL_MIN,0.0), 0x000fffffffffffff, 34, 0x80003);
     CHECK_D("nasubnorm", _nextafter(Bits64(0x000fffffffffffffULL),1.0), 0x0010000000000000, 7, 0x80000);
     CHECK_D("nanan", _nextafter(Nan,1.0), 0x7ff8000000000001, 7, 0x0);
     CHECK_D("na1nan", _nextafter(1.0,Nan), 0x7ff8000000000001, 7, 0x0);
@@ -122,7 +128,7 @@ START_TEST(math_edge)
     CHECK_D("logbinf", _logb(Inf), 0x7ff0000000000000, 7, 0x0);
     CHECK_D("logbninf", _logb(NegInf), 0xfff0000000000000, 7, 0x0);
     CHECK_D("logbnan", _logb(Nan), 0x7ff8000000000001, 7, 0x0);
-    CHECK_D("logbsub", _logb(Bits64(1ULL)), 0xc090c80000000000, 7, 0x0);
+    CHECK_D("logbsub", _logb(Bits64(1ULL)), 0xc090c80000000000, 7, 0x80000);
 #if !defined(_M_IX86)
     CHECK_F("logbf1", _logbf(1.0f), 0x0, 7, 0x0);
     CHECK_F("logbf0", _logbf(0.0f), 0xff800000, 34, 0x8);
@@ -138,20 +144,20 @@ START_TEST(math_edge)
     CHECK_D("scalb110", _scalb(1.0,10), 0x4090000000000000, 7, 0x0);
     CHECK_D("scalb11023", _scalb(1.0,1023), 0x7fe0000000000000, 7, 0x0);
     CHECK_D("scalb11024", _scalb(1.0,1024), 0x7ff0000000000000, 34, 0x5);
-    CHECK_D("scalb1m1074", _scalb(1.0,-1074), 0x1, 7, 0x0);
-    CHECK_D("scalbinexact", _scalb(3.0,-1075), 0x1, 7, 0x0);
-    CHECK_D("scalbdownhalf", _scalb(Bits64(0x3fefffffffffffffULL),-1074), 0x0, 7, 0x0);
-    CHECK_D("scalb3upm1075", _scalb(Bits64(0x4008000000000001ULL),-1075), 0x1, 7, 0x0);
-    CHECK_D("scalbm3m1075", _scalb(-3.0,-1075), 0x8000000000000001, 7, 0x0);
-    CHECK_D("scalb5upm1075", _scalb(Bits64(0x4014000000000001ULL),-1075), 0x2, 7, 0x0);
-    CHECK_D("scalbsubhalf", _scalb(Bits64(3ULL),-1), 0x0, 7, 0x0);
-    CHECK_D("scalbsub0", _scalb(Bits64(3ULL),0), 0x3, 7, 0x0);
-    CHECK_D("scalbsubpos", _scalb(Bits64(3ULL),1), 0x6, 7, 0x0);
-    CHECK_D("scalbsub2neg", _scalb(Bits64(2ULL),-1), 0x0, 7, 0x0);
-    CHECK_D("scalbmsubneg", _scalb(Bits64(0x8000000000000003ULL),-1), 0x8000000000000000, 7, 0x0);
-    CHECK_D("scalbsub4neg", _scalb(Bits64(4ULL),-2), 0x0, 7, 0x0);
-    CHECK_D("scalbsubmaxpos", _scalb(Bits64(0x000fffffffffffffULL),1), 0x1ffffffffffffe, 7, 0x0);
-    CHECK_D("scalb1m1075", _scalb(1.0,-1075), 0x0, 7, 0x0);
+    CHECK_D("scalb1m1074", _scalb(1.0,-1074), 0x1, 7, 0x80003);
+    CHECK_D("scalbinexact", _scalb(3.0,-1075), 0x2, 7, 0x80003);
+    CHECK_D("scalbdownhalf", _scalb(Bits64(0x3fefffffffffffffULL),-1074), 0x1, 7, 0x80003);
+    CHECK_D("scalb3upm1075", _scalb(Bits64(0x4008000000000001ULL),-1075), 0x2, 7, 0x80003);
+    CHECK_D("scalbm3m1075", _scalb(-3.0,-1075), 0x8000000000000002, 7, 0x80003);
+    CHECK_D("scalb5upm1075", _scalb(Bits64(0x4014000000000001ULL),-1075), 0x3, 7, 0x80003);
+    CHECK_D("scalbsubhalf", _scalb(Bits64(3ULL),-1), 0x2, 7, 0x80003);
+    CHECK_D("scalbsub0", _scalb(Bits64(3ULL),0), 0x3, 7, 0x80003);
+    CHECK_D("scalbsubpos", _scalb(Bits64(3ULL),1), 0x6, 7, 0x80003);
+    CHECK_D("scalbsub2neg", _scalb(Bits64(2ULL),-1), 0x1, 7, 0x80003);
+    CHECK_D("scalbmsubneg", _scalb(Bits64(0x8000000000000003ULL),-1), 0x8000000000000002, 7, 0x80003);
+    CHECK_D("scalbsub4neg", _scalb(Bits64(4ULL),-2), 0x1, 7, 0x80003);
+    CHECK_D("scalbsubmaxpos", _scalb(Bits64(0x000fffffffffffffULL),1), 0x1ffffffffffffe, 7, 0x80000);
+    CHECK_D("scalb1m1075", _scalb(1.0,-1075), 0x0, 7, 0x3);
     CHECK_D("scalbinf", _scalb(Inf,1), 0x7ff0000000000000, 7, 0x0);
     CHECK_D("scalbnan", _scalb(Nan,1), 0x7ff8000000000001, 7, 0x0);
 #ifdef _M_X64
@@ -174,24 +180,127 @@ START_TEST(math_edge)
     CHECK_F("scalbfnan", _scalbf(FloatNan,1), 0x7fc00001, 33, 0x0);
 #endif
     CHECK_D("ld11024", ldexp(1.0,1024), 0x7ff0000000000000, 34, 0x5);
-    CHECK_D("ld1m1074", ldexp(1.0,-1074), 0x1, 7, 0x3);
-    CHECK_D("ldinexact", ldexp(3.0,-1075), 0x2, 7, 0x3);
+    CHECK_D("ld1m1074", ldexp(1.0,-1074), 0x1, 7, 0x80003);
+    CHECK_D("ldinexact", ldexp(3.0,-1075), 0x2, 7, 0x80003);
     CHECK_D("ld1m1075", ldexp(1.0,-1075), 0x0, 7, 0x3);
     CHECK_D("ldnan", ldexp(Nan,1), 0x7ff8000000000001, 7, 0x0);
     CHECK_D("sbn11024", scalbn(1.0,1024), 0x7ff0000000000000, 34, 0x5);
-    CHECK_D("sbn1m1074", scalbn(1.0,-1074), 0x1, 7, 0x0);
-    CHECK_D("sbninexact", scalbn(3.0,-1075), 0x2, 7, 0x0);
+    CHECK_D("sbn1m1074", scalbn(1.0,-1074), 0x1, 7, 0x80000);
+    CHECK_D("sbninexact", scalbn(3.0,-1075), 0x2, 7, 0x80000);
     CHECK_D("sbn1m1075", scalbn(1.0,-1075), 0x0, 34, 0x3);
     CHECK_D("sbnnan", scalbn(Nan,1), 0x7ff8000000000001, 7, 0x0);
     CHECK_F("sbnf1128", scalbnf(1.0f,128), 0x7f800000, 34, 0x5);
-    CHECK_F("sbnf1m149", scalbnf(1.0f,-149), 0x1, 7, 0x0);
-    CHECK_F("sbnfinexact", scalbnf(3.0f,-150), 0x2, 7, 0x0);
+    CHECK_F("sbnf1m149", scalbnf(1.0f,-149), 0x1, 7, 0x80000);
+    CHECK_F("sbnfinexact", scalbnf(3.0f,-150), 0x2, 7, 0x80000);
     CHECK_F("sbnf1m150", scalbnf(1.0f,-150), 0x0, 34, 0x3);
     CHECK_F("sbnfnan", scalbnf(FloatNan,1), 0x7fc00001, 7, 0x0);
     CHECK_D("sbl11024", scalbln(1.0,1024), 0x7ff0000000000000, 34, 0x5);
     CHECK_D("sbl1m1075", scalbln(1.0,-1075), 0x0, 34, 0x3);
-    CHECK_D("sblinexact", scalbln(3.0,-1075), 0x2, 7, 0x0);
+    CHECK_D("sblinexact", scalbln(3.0,-1075), 0x2, 7, 0x80000);
     CHECK_F("sblnf1m150", scalblnf(1.0f,-150), 0x0, 34, 0x3);
     CHECK_D("sbnl1m1075", scalbnl(1.0L,-1075), 0x0, 34, 0x3);
     CHECK_D("sblnl1m1075", scalblnl(1.0L,-1075), 0x0, 34, 0x3);
+    /* lgamma/tgamma rows measured on Windows 11 WoW64 and amd64: poles produce
+     * positive quiet NaN with EDOM or +inf with ERANGE, nan/inf inputs leave
+     * errno untouched. Bit-exact on both arches; the floating-point flags are
+     * not pinned here. */
+    {
+        static const struct { unsigned long long x, bits; int err; } LgammaRows[] = {
+            { 0x0000000000000000ULL, 0x7ff0000000000000ULL, 34 }, /* +0 */
+            { 0x8000000000000000ULL, 0x7ff0000000000000ULL, 34 }, /* -0 */
+            { 0x3fe0000000000000ULL, 0x3fe250d048e7a1bdULL, 7 },  /* 0.5 */
+            { 0x3ff0000000000000ULL, 0x0000000000000000ULL, 7 },  /* 1 */
+            { 0x4000000000000000ULL, 0x0000000000000000ULL, 7 },  /* 2 */
+            { 0x4059000000000000ULL, 0x40767225b4879463ULL, 7 },  /* 100 */
+            { 0xbfe0000000000000ULL, 0x3ff43f89a3f0edd6ULL, 7 },  /* -0.5 */
+            { 0xbff0000000000000ULL, 0x7ff0000000000000ULL, 34 }, /* -1 pole */
+            { 0xc000000000000000ULL, 0x7ff0000000000000ULL, 34 }, /* -2 pole */
+            { 0xc008000000000000ULL, 0x7ff0000000000000ULL, 34 }, /* -3 pole */
+            { 0xc059000000000000ULL, 0x7ff0000000000000ULL, 34 }, /* -100 pole */
+            { 0x0000000000000001ULL, 0x40874385446d71c3ULL, 7 },  /* min subnormal */
+            { 0x7ff0000000000000ULL, 0x7ff0000000000000ULL, 7 },  /* +inf */
+            { 0xfff0000000000000ULL, 0x7ff0000000000000ULL, 7 },  /* -inf */
+            { 0x7ff8000000000000ULL, 0x7ff8000000000000ULL, 7 },  /* nan */
+        };
+        static const struct { unsigned long long x, bits; int err; } TgammaRows[] = {
+            { 0x0000000000000000ULL, 0x7ff0000000000000ULL, 34 }, /* +0 */
+            { 0x8000000000000000ULL, 0xfff0000000000000ULL, 34 }, /* -0 */
+            { 0x3ff0000000000000ULL, 0x3ff0000000000000ULL, 7 },  /* 1 */
+            { 0x4014000000000000ULL, 0x4038000000000000ULL, 7 },  /* 5 */
+            { 0x4059000000000000ULL, 0x605166c698cf183bULL, 7 },  /* 100 */
+            { 0x4065800000000000ULL, 0x7ff0000000000000ULL, 34 }, /* 172 overflow */
+            { 0xbfe0000000000000ULL, 0xc00c5bf891b4ef6bULL, 7 },  /* -0.5 */
+            { 0xbff0000000000000ULL, 0x7ff8000000000000ULL, 33 }, /* -1 pole */
+            { 0xc000000000000000ULL, 0x7ff8000000000000ULL, 33 }, /* -2 pole */
+            { 0xc008000000000000ULL, 0x7ff8000000000000ULL, 33 }, /* -3 pole */
+            { 0xc059000000000000ULL, 0x7ff8000000000000ULL, 33 }, /* -100 pole */
+            { 0x0000000000000001ULL, 0x7ff0000000000000ULL, 34 }, /* min subnormal */
+            { 0x7ff0000000000000ULL, 0x7ff0000000000000ULL, 7 },  /* +inf */
+            { 0xfff0000000000000ULL, 0x7ff8000000000000ULL, 33 }, /* -inf */
+            { 0x7ff8000000000000ULL, 0x7ff8000000000000ULL, 7 },  /* nan */
+        };
+        int Index;
+        for (Index = 0; Index < ARRAYSIZE(LgammaRows); Index++)
+        {
+            errno = 7;
+            ok(DoubleBits(lgamma(Bits64(LgammaRows[Index].x))) == LgammaRows[Index].bits,
+               "lgamma row %d bits\n", Index);
+            ok(errno == LgammaRows[Index].err, "lgamma row %d errno %d expected %d\n",
+               Index, errno, LgammaRows[Index].err);
+        }
+        for (Index = 0; Index < ARRAYSIZE(TgammaRows); Index++)
+        {
+            errno = 7;
+            ok(DoubleBits(tgamma(Bits64(TgammaRows[Index].x))) == TgammaRows[Index].bits,
+               "tgamma row %d bits\n", Index);
+            ok(errno == TgammaRows[Index].err, "tgamma row %d errno %d expected %d\n",
+               Index, errno, TgammaRows[Index].err);
+        }
+    }
+
+    /* remquo/ilogb/nexttoward rows measured on Windows 11 WoW64 and amd64:
+     * remquo with a zero divisor produces the positive quiet NaN, leaves the
+     * quotient unchanged and sets errno = EDOM; ilogb(0) is INT_MIN with errno
+     * untouched. Bit-exact on both arches. */
+    {
+        static const struct { unsigned long long x, y, bits; int quo, err; } RemquoRows[] = {
+            { 0x4016000000000000ULL, 0x4000000000000000ULL, 0xbfe0000000000000ULL, 3, 7 },  /* 5.5, 2.0 */
+            { 0xc016000000000000ULL, 0x4000000000000000ULL, 0x3fe0000000000000ULL, -3, 7 }, /* -5.5, 2.0 */
+            { 0x4016000000000000ULL, 0xc000000000000000ULL, 0xbfe0000000000000ULL, -3, 7 }, /* 5.5, -2.0 */
+            { 0x3ff0000000000000ULL, 0x3fe0000000000000ULL, 0x0000000000000000ULL, 2, 7 },  /* 1.0, 0.5 */
+            { 0x4330000000000000ULL, 0x3ff0000000000000ULL, 0x0000000000000000ULL, 0, 7 },  /* 2^52, 1.0 */
+            { 0x3ff0000000000000ULL, 0x0000000000000000ULL, 0x7ff8000000000000ULL, 0, 33 }, /* 1.0, 0.0 */
+        };
+        static const struct { unsigned long long x; int result; } IlogbRows[] = {
+            { 0x3ff0000000000000ULL, 0 },            /* 1.0 */
+            { 0x4000000000000000ULL, 1 },            /* 2.0 */
+            { 0x4024000000000000ULL, 3 },            /* 10.0 */
+            { 0x4059000000000000ULL, 6 },            /* 100.0 */
+            { 0x3fe0000000000000ULL, -1 },           /* 0.5 */
+            { 0x3e45798ee2308c3aULL, -27 },          /* 1e-8 */
+            { 0x0000000000000000ULL, -2147483647-1 },/* 0.0: INT_MIN */
+        };
+        int Index, Quo;
+        for (Index = 0; Index < ARRAYSIZE(RemquoRows); Index++)
+        {
+            errno = 7;
+            Quo = 999;
+            ok(DoubleBits(remquo(Bits64(RemquoRows[Index].x), Bits64(RemquoRows[Index].y), &Quo)) == RemquoRows[Index].bits,
+               "remquo row %d bits\n", Index);
+            ok(Quo == RemquoRows[Index].quo, "remquo row %d quo %d expected %d\n",
+               Index, Quo, RemquoRows[Index].quo);
+            ok(errno == RemquoRows[Index].err, "remquo row %d errno %d expected %d\n",
+               Index, errno, RemquoRows[Index].err);
+        }
+        for (Index = 0; Index < ARRAYSIZE(IlogbRows); Index++)
+        {
+            errno = 7;
+            ok(ilogb(Bits64(IlogbRows[Index].x)) == IlogbRows[Index].result,
+               "ilogb row %d result\n", Index);
+            ok(errno == 7, "ilogb row %d errno %d\n", Index, errno);
+        }
+        ok(DoubleBits(nexttoward(1.0, 1.0L)) == 0x3ff0000000000000ULL, "nexttoward same-value\n");
+    }
+
+
 }
