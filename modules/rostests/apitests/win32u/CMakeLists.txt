@@ -1,6 +1,6 @@
 
 add_definitions(-D_DLL -D__USE_CRTIMP)
-include_directories(${REACTOS_SOURCE_DIR}/subsystems/win/win32k/include ../gditools)
+include_directories(${LIBERNT_SOURCE_DIR}/subsystems/win/win32k/include ../gditools)
 
 list(APPEND SOURCE
     ntgdi/DibSectionFormats.c
@@ -53,7 +53,6 @@ list(APPEND SOURCE
     ntuser/MenuWindowCalls.c
     ntuser/MenuWindowInfoEarly.c
     ntuser/MenuWindowProcChange.c
-    ntuser/NotifyWinEventCall.c
     ntuser/NtUserConvertMemHandle.c
     ntuser/NtUserCountClipboardFormats.c
     ntuser/NtUserCreateAcceleratorTable.c
@@ -68,6 +67,7 @@ list(APPEND SOURCE
     ntuser/NtUserGetKeyboardLayoutName.c
     ntuser/NtUserGetThreadState.c
     ntuser/NtUserGetTitleBarInfo.c
+    ntuser/NtUserGetWindowCompositionAttribute.c
     ntuser/NtUserMessageCall.c
     ntuser/NtUserProcessConnect.c
     ntuser/NtUserRedrawWindow.c
@@ -81,15 +81,22 @@ list(APPEND SOURCE
     ntuser/NtUserUpdatePerUserSystemParameters.c
     ntuser/SendMessageCopyDataSize.c
     ntuser/WindowStateCall.c
+    Win32uExports.c
 
     #osver.c
     )
+
+if(ARCH STREQUAL "amd64")
+    list(APPEND SOURCE SyscallDirectCall.c)
+    add_asm_files(win32u_apitest_asm ../ntdll/amd64/DirectCall.S)
+endif()
 
 list(APPEND PCH_SKIP_SOURCE
     testlist.c)
 
 add_executable(win32u_apitest
     ${SOURCE}
+    ${win32u_apitest_asm}
     ${PCH_SKIP_SOURCE}
     dlihook.c
     win32knt.rc)
