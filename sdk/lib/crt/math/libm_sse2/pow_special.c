@@ -39,12 +39,10 @@ static void raise_fp_flags(int flags)
 {
     static volatile double zero = 0.0, one = 1.0, three = 3.0;
     static volatile double tiny = 2.2250738585072014e-308;
-    static volatile double denormal = 4.9406564584124654e-324;
     static volatile double big = 1.7976931348623157e308;
     volatile double sink;
     if (flags & FE_DIVBYZERO) { sink = one / zero; (void)sink; }
     if (flags & FE_INVALID) { sink = zero / zero; (void)sink; }
-    if (flags & FE_DENORMAL) { sink = denormal * one; (void)sink; }
     if (flags & FE_OVERFLOW) { sink = big * big; (void)sink; }
     if (flags & FE_UNDERFLOW) { sink = tiny * tiny; (void)sink; }
     if (flags & FE_INEXACT) { sink = one / three; (void)sink; }

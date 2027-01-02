@@ -106,7 +106,7 @@ if(ARCH STREQUAL "amd64")
         ${LIBERNT_SOURCE_DIR}/sdk/lib/crt/math/libm_sse2/pow_special.c
     )
     set_source_files_properties(${LIBERNT_SOURCE_DIR}/sdk/lib/crt/math/libm_sse2/pow_special.c
-        PROPERTIES COMPILE_DEFINITIONS POW_ERRORS_UNREPORTED)
+        PROPERTIES COMPILE_DEFINITIONS "POW_ERRORS_UNREPORTED;UCRT_X87_MATH=0")
 else()
     target_sources(ucrtbase PRIVATE
         fmod.c
