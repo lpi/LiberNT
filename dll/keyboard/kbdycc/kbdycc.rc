@@ -1,11 +1,11 @@
-#define REACTOS_VERSION_DLL
+#define LIBERNT_VERSION_DLL
 #ifdef KBDYCC_BOSNIAN_CYRILLIC
-#define REACTOS_STR_FILE_DESCRIPTION  "LiberNT Bosnian (Cyrillic) Keyboard Layout"
-#define REACTOS_STR_INTERNAL_NAME     "kbdbhc"
-#define REACTOS_STR_ORIGINAL_FILENAME "kbdbhc.dll"
+#define LIBERNT_STR_FILE_DESCRIPTION  "LiberNT Bosnian (Cyrillic) Keyboard Layout"
+#define LIBERNT_STR_INTERNAL_NAME     "kbdbhc"
+#define LIBERNT_STR_ORIGINAL_FILENAME "kbdbhc.dll"
 #else
-#define REACTOS_STR_FILE_DESCRIPTION  "LiberNT Serbian (Cyrillic) Keyboard Layout"
-#define REACTOS_STR_INTERNAL_NAME     "kbdycc"
-#define REACTOS_STR_ORIGINAL_FILENAME "kbdycc.dll"
+#define LIBERNT_STR_FILE_DESCRIPTION  "LiberNT Serbian (Cyrillic) Keyboard Layout"
+#define LIBERNT_STR_INTERNAL_NAME     "kbdycc"
+#define LIBERNT_STR_ORIGINAL_FILENAME "kbdycc.dll"
 #endif
 #include <libernt/version.rc>

@@ -18,6 +18,7 @@ extern void func_ThemeChangePlates(void);
 extern void func_ThemeChangeOrder(void);
 extern void func_MirroredCaption(void);
 extern void func_CloseThemeData(void);
+extern void func_CompositedText(void);
 extern void func_ColorPreference(void);
 extern void func_CurrentThemeName(void);
 extern void func_DarkModeSubApp(void);
@@ -31,6 +32,7 @@ extern void func_GetThemeParseErrorInfo(void);
 extern void func_CustomCaptionInset(void);
 extern void func_MenuTheme(void);
 extern void func_MenuPopup(void);
+extern void func_MenuBarContrast(void);
 extern void func_NonClientActivate(void);
 extern void func_NonClientBorder(void);
 extern void func_NonClientCaption(void);
@@ -80,6 +82,7 @@ const struct test winetest_testlist[] =
     { "ThemeChangeOrder", func_ThemeChangeOrder },
     { "MirroredCaption", func_MirroredCaption },
     { "CloseThemeData", func_CloseThemeData },
+    { "CompositedText", func_CompositedText },
     { "ColorPreference", func_ColorPreference },
     { "CurrentThemeName", func_CurrentThemeName },
     { "DarkModeSubApp", func_DarkModeSubApp },
@@ -93,6 +96,7 @@ const struct test winetest_testlist[] =
     { "CustomCaptionInset", func_CustomCaptionInset },
     { "MenuTheme", func_MenuTheme },
     { "MenuPopup", func_MenuPopup },
+    { "MenuBarContrast", func_MenuBarContrast },
     { "NonClientActivate", func_NonClientActivate },
     { "NonClientBorder", func_NonClientBorder },
     { "NonClientCaption", func_NonClientCaption },

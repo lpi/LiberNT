@@ -29,6 +29,25 @@ THE SOFTWARE.
 #include <float.h>
 #include <math.h>
 #include <errno.h>
+#include <fenv.h>
+
+/* Raise floating-point exception flags by arithmetic: the CRT math library
+   does not link the header-inline exception raiser. The volatile operands
+   force the computation at runtime. Used only under UCRT_X87_MATH; the
+   constant-false branches keep it referenced in the exact SSE2 build. */
+static void raise_fp_flags(int flags)
+{
+    static volatile double zero = 0.0, one = 1.0, three = 3.0;
+    static volatile double tiny = 2.2250738585072014e-308;
+    static volatile double big = 1.7976931348623157e308;
+    volatile double sink;
+    if (flags & FE_DIVBYZERO) { sink = one / zero; (void)sink; }
+    if (flags & FE_INVALID) { sink = zero / zero; (void)sink; }
+    if (flags & FE_OVERFLOW) { sink = big * big; (void)sink; }
+    if (flags & FE_UNDERFLOW) { sink = tiny * tiny; (void)sink; }
+    if (flags & FE_INEXACT) { sink = one / three; (void)sink; }
+}
+
 
 #include "libm_new.h"
 
@@ -107,13 +126,15 @@ float _powf_special(float x, float y, float z, U32 code)
 
 double _pow_special(double x, double y, double z, U32 code)
 {
+    double result = z;
+
     switch(code)
     {
     case POW_X_ZERO_Z_INF:
         {
             UT64 zm; zm.f64 = z;
 #ifdef __LIBERNT__
-            _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_SING), AMD_F_DIVBYZERO, ERANGE, x, y, 2);
+            result = _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_SING), AMD_F_DIVBYZERO, ERANGE, x, y, 2);
 #else
             _handle_error("pow", _FpCodePow, zm.u64, _SING, AMD_F_DIVBYZERO, ERANGE, x, y, 2);
 #endif
@@ -125,9 +146,41 @@ double _pow_special(double x, double y, double z, U32 code)
     case POW_X_NAN_Y_NAN:
         {
             UT64 zm; zm.f64 = z;
+            /* The 32-bit Windows ucrtbase computes pow through the x87
+               fyl2x/frndint sequence when the base is a quiet NaN and leaves
+               the inexact exception raised; an exponent-only NaN and the
+               float path propagate quietly, as does amd64. A signaling base
+               raises only the invalid exception, exactly as on amd64: the
+               input quiets before the sequence evaluates it. Measured on
+               Windows 11 WoW64 probe x332 with operands fed as raw bits —
+               the earlier x87 probe rows had the harness quiet the signaling
+               inputs in transit, mistaking them for quiet NaNs. */
+            if (UCRT_X87_MATH && code != POW_Y_NAN)
+            {
+                /* Measured on Windows 11 WoW64 probe x252: the inexact
+                   raise depends on the base-NaN payload bits, not on the
+                   NaN alone. The final mask boundary is pinned by probe
+                   x253; widened float NaNs never fire. */
+                UT64 xm; xm.f64 = x;
+                if ((xm.u64 & QNAN_MASK_64) && (xm.u64 & 0x3fffULL))
+                    raise_fp_flags(FE_INEXACT);
+            }
             if (zm.u64 & QNAN_MASK_64)
                 return z;
             zm.u64 |= QNAN_MASK_64;
+            if (UCRT_X87_MATH)
+            {
+                if (code != POW_Y_NAN)
+                {
+                    UT64 xm; xm.f64 = x;
+                    if (!(xm.u64 & QNAN_MASK_64))
+                    {
+                        /* signaling base: invalid only, errno unchanged */
+                        raise_fp_flags(FE_INVALID);
+                    }
+                }
+                return zm.f64;
+            }
             return _handle_error("pow", _FpCodePow, zm.u64, 0, AMD_F_INVALID, 0, x, y, 2);
         }
 
@@ -135,7 +188,7 @@ double _pow_special(double x, double y, double z, U32 code)
         {
             UT64 zm; zm.f64 = z;
 #ifdef __LIBERNT__
-            _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_DOMAIN), AMD_F_INVALID, EDOM, x, y, 2);
+            result = _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_DOMAIN), AMD_F_INVALID, EDOM, x, y, 2);
 #else
             _handle_error("pow", _FpCodePow, zm.u64, _DOMAIN, AMD_F_INVALID, EDOM, x, y, 2);
 #endif
@@ -146,7 +199,7 @@ double _pow_special(double x, double y, double z, U32 code)
         {
             UT64 zm; zm.f64 = z;
 #ifdef __LIBERNT__
-            _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_UNDERFLOW), AMD_F_INEXACT|AMD_F_UNDERFLOW, ERANGE, x, y, 2);
+            result = _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_UNDERFLOW), AMD_F_INEXACT|AMD_F_UNDERFLOW, ERANGE, x, y, 2);
 #else
             _handle_error("pow", _FpCodePow, zm.u64, _UNDERFLOW, AMD_F_INEXACT|AMD_F_UNDERFLOW, ERANGE, x, y, 2);
 #endif
@@ -178,7 +231,7 @@ double _pow_special(double x, double y, double z, U32 code)
         {
             UT64 zm; zm.f64 = z;
 #ifdef __LIBERNT__
-            _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_UNDERFLOW), AMD_F_INEXACT|AMD_F_UNDERFLOW, 0, x, y, 2);
+            result = _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_UNDERFLOW), AMD_F_INEXACT|AMD_F_UNDERFLOW, 0, x, y, 2);
 #else
             _handle_error("pow", _FpCodePow, zm.u64, _UNDERFLOW, AMD_F_INEXACT|AMD_F_UNDERFLOW, ERANGE, x, y, 2);
 #endif
@@ -189,7 +242,7 @@ double _pow_special(double x, double y, double z, U32 code)
         {
             UT64 zm; zm.f64 = z;
 #ifdef __LIBERNT__
-            _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_OVERFLOW), AMD_F_INEXACT|AMD_F_OVERFLOW, ERANGE, x, y, 2);
+            result = _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_OVERFLOW), AMD_F_INEXACT|AMD_F_OVERFLOW, ERANGE, x, y, 2);
 #else
             _handle_error("pow", _FpCodePow, zm.u64, _OVERFLOW, AMD_F_INEXACT|AMD_F_OVERFLOW, ERANGE, x, y, 2);
 #endif
@@ -197,5 +250,6 @@ double _pow_special(double x, double y, double z, U32 code)
         break;
     }
 
-    return z;
+    /* 32-bit pow returns the value that the handler of __setusermatherr chose */
+    return UCRT_X87_MATH ? result : z;
 }

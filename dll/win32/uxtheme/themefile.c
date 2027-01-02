@@ -93,8 +93,17 @@ static LPWSTR
 LoadNames(HMODULE Module, LPCWSTR Type)
 {
     HRSRC Resource = FindResourceW(Module, MAKEINTRESOURCEW(1), Type);
+    LPWSTR Names = Resource ? LoadResource(Module, Resource) : NULL;
+    DWORD Count = Names ? SizeofResource(Module, Resource) / sizeof(WCHAR) : 0;
+    BOOL EntryStart = TRUE;
 
-    return Resource ? LoadResource(Module, Resource) : NULL;
+    for (DWORD i = 0; i < Count; i++)
+    {
+        if (!Names[i] && EntryStart)
+            return Names;
+        EntryStart = !Names[i];
+    }
+    return NULL;
 }
 
 HRESULT
@@ -465,8 +474,19 @@ FindAppClass(PTHEME_FILE ThemeFile, LPCWSTR AppName, LPCWSTR DefaultAppName, LPC
 }
 
 static BOOL
+MenuSystemColorsAreDark(void)
+{
+    COLORREF Text = GetSysColor(COLOR_MENUTEXT);
+    COLORREF Background = GetSysColor(COLOR_MENUBAR);
+    int TextLuma = 299 * GetRValue(Text) + 587 * GetGValue(Text) + 114 * GetBValue(Text);
+    int BackgroundLuma = 299 * GetRValue(Background) + 587 * GetGValue(Background) + 114 * GetBValue(Background);
+
+    return TextLuma > BackgroundLuma;
+}
+
+static BOOL
 FindListedClass(PTHEME_FILE ThemeFile, LPCWSTR AppName, LPCWSTR DefaultAppName, LPCWSTR DarkModeAppName,
-                LPCWSTR Entry, BOOL *QualifiedSeen, LPWSTR FoundApp, LPWSTR FoundClass)
+                LPCWSTR Entry, BOOL ForceLight, BOOL *QualifiedSeen, LPWSTR FoundApp, LPWSTR FoundClass)
 {
     WCHAR EntryApp[MAX_THEME_APP_NAME];
 
@@ -477,11 +497,16 @@ FindListedClass(PTHEME_FILE ThemeFile, LPCWSTR AppName, LPCWSTR DefaultAppName, 
     {
         if (DarkModeAppName && UXTHEME_IsDarkModeClass(DarkModeAppName, FoundClass))
             DefaultAppName = DarkModeAppName;
+        else if (!ForceLight && DefaultAppName && !lstrcmpiW(FoundClass, L"MENU") && MenuSystemColorsAreDark())
+            DefaultAppName = NULL;
         return FindAppClass(ThemeFile, AppName, DefaultAppName, FoundClass, FoundApp);
     }
     if (AppName || *QualifiedSeen)
         return FALSE;
     *QualifiedSeen = TRUE;
+    DarkModeAppName = UXTHEME_DarkModeAppName(EntryApp);
+    if (DarkModeAppName && UXTHEME_IsDarkModeClass(DarkModeAppName, FoundClass))
+        DefaultAppName = DarkModeAppName;
     return FindAppClass(ThemeFile, EntryApp[0] ? EntryApp : NULL, DefaultAppName, FoundClass, FoundApp);
 }
 
@@ -522,7 +547,7 @@ OpenClassHandle(PTHEME_FILE ThemeFile, LPCWSTR AppName, LPCWSTR ClassName, UINT 
 
 static PTHEME_CLASS
 OpenThemeClass(PTHEME_FILE ThemeFile, LPCWSTR AppName, LPCWSTR DefaultAppName, LPCWSTR DarkModeAppName,
-               LPCWSTR ClassList, UINT Dpi)
+               LPCWSTR ClassList, UINT Dpi, BOOL ForceLight)
 {
     WCHAR Entry[MAX_THEME_APP_NAME + MAX_THEME_CLASS_NAME];
     WCHAR FoundApp[MAX_THEME_APP_NAME], FoundClass[MAX_THEME_CLASS_NAME];
@@ -536,8 +561,8 @@ OpenThemeClass(PTHEME_FILE ThemeFile, LPCWSTR AppName, LPCWSTR DefaultAppName, L
         End = wcschr(Start, L';');
         lstrcpynW(Entry, Start, End ? min((int)(End - Start) + 1, (int)ARRAY_SIZE(Entry)) : (int)ARRAY_SIZE(Entry));
         if (Entry[0] &&
-            FindListedClass(ThemeFile, AppName, DefaultAppName, DarkModeAppName, Entry, &QualifiedSeen, FoundApp,
-                            FoundClass))
+            FindListedClass(ThemeFile, AppName, DefaultAppName, DarkModeAppName, Entry, ForceLight, &QualifiedSeen,
+                            FoundApp, FoundClass))
             return OpenClassHandle(ThemeFile, FoundApp, FoundClass, Dpi);
         if (UXTHEME_IsAnimationClass(Entry))
             return OpenClassHandle(ThemeFile, L"", Entry, Dpi);
@@ -551,7 +576,7 @@ PTHEME_CLASS
 MSSTYLES_OpenThemeClass(LPCWSTR pszAppName, LPCWSTR pszClassList, UINT dpi)
 {
     PTHEME_FILE ThemeFile = ReferenceActiveTheme();
-    PTHEME_CLASS Class = OpenThemeClass(ThemeFile, pszAppName, NULL, NULL, pszClassList, dpi);
+    PTHEME_CLASS Class = OpenThemeClass(ThemeFile, pszAppName, NULL, NULL, pszClassList, dpi, FALSE);
 
     MSSTYLES_CloseThemeFile(ThemeFile);
     return Class;
@@ -559,11 +584,11 @@ MSSTYLES_OpenThemeClass(LPCWSTR pszAppName, LPCWSTR pszClassList, UINT dpi)
 
 PTHEME_CLASS
 MSSTYLES_OpenThemeClassForApp(LPCWSTR pszAppName, LPCWSTR pszDefaultAppName, LPCWSTR pszDarkModeAppName,
-                              LPCWSTR pszClassList, UINT dpi)
+                              LPCWSTR pszClassList, UINT dpi, BOOL ForceLight)
 {
     PTHEME_FILE ThemeFile = ReferenceActiveTheme();
     PTHEME_CLASS Class = OpenThemeClass(ThemeFile, pszAppName, pszDefaultAppName, pszDarkModeAppName, pszClassList,
-                                        dpi);
+                                        dpi, ForceLight);
 
     MSSTYLES_CloseThemeFile(ThemeFile);
     return Class;
@@ -574,7 +599,7 @@ MSSTYLES_OpenThemeClassFromFile(PTHEME_FILE tf, LPCWSTR pszAppName, LPCWSTR pszC
 {
     if (tf)
         LoadThemeFile(tf, FALSE);
-    return OpenThemeClass(tf, pszAppName, NULL, NULL, pszClassList, dpi);
+    return OpenThemeClass(tf, pszAppName, NULL, NULL, pszClassList, dpi, FALSE);
 }
 
 BOOL
