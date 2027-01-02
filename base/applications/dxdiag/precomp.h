@@ -102,6 +102,7 @@ extern HINSTANCE hInst;
 /* theming hack */
 BOOL EnableDialogTheme(HWND hwnd);
 VOID SaveDiagnosticReport(HWND hwnd);
+HRESULT SaveReportFile(const WCHAR *destination, WORD filenameOffset);
 
 /* dialog wnd proc */
 INT_PTR CALLBACK SystemPageWndProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam);
