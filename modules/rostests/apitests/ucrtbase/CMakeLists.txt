@@ -43,6 +43,14 @@ list(APPEND SOURCE
     lowio_locking.c
     lowio_state.c
     lowio_create.c
+    lowio_read.c
+    lowio_write.c
+    lowio_pipe_create.c
+    lowio_pipe_binary.c
+    lowio_pipe_text.c
+    lowio_dup.c
+    lowio_dup2.c
+    lowio_close.c
     locking_modes.c
     locking_regions.c
     locking_validation.c
@@ -53,10 +61,13 @@ list(APPEND SOURCE
     memory_memmove.c
     memory_memmove_overlap.c
     memory_swab.c
+    timeconv.c
+    timefmt.c
     string_casecmp.c
     string_ncasecmp.c
     mbstring_search.c
     math_except1.c
+    math_dexp.c
     math_norm.c
     stdlib_abs.c
     stdlib_div.c
@@ -174,6 +185,10 @@ search_lfind.c
     wctype_space_print_l.c
     wctype_mask_symbol_l.c
     wctype_case_ascii_l.c
+    ctype_l_alnum_blank.c
+    ctype_l_print_xdigit.c
+    ctype_l_mask_lead.c
+    ctype_legacy.c
     ctype_symbol.c
     ctype_isctype.c
     ctype_locale.c
@@ -249,10 +264,16 @@ search_lfind.c
     _wcsnicoll_l.c
     gmtime32.c
     itoa_boundary.c
+    gamma_fp.c
     heap_alloc.c
+    heap_base.c
+    heap_handle_check.c
+    heap_minimize.c
+    heap_walk.c
     heap_resize.c
     heap_aligned_alloc.c
     heap_aligned_realloc.c
+    heap_aligned_offset_realloc.c
     ldexp_status.c
     bsearch.c
     ../crt/fma.c
@@ -322,6 +343,12 @@ search_lfind.c
     string_duplicate.c
     string_set.c
     wstring_set.c
+    mbstring_context_class.c
+    mbstring_locale_search.c
+    mbstring_span_dup.c
+    mbstring_direct.c
+    mbstring_direct_ops.c
+    mbstring_plainjis.c
     mbstring_length.c
     mbstring_span.c
     mbstring_fill.c
@@ -347,6 +374,9 @@ search_lfind.c
     strcspn.c
     mblen.c
     ../crt/sin.c
+    locale_data_curmax.c
+    locale_data_ctype.c
+    locale_data_mbctype.c
     locale_info.c
     locale_create.c
     locale_accessors.c
@@ -497,7 +527,14 @@ search_lfind.c
     stdio_char_wide.c
     stdio_char_text.c
     stdio_character_transfer.c
+    stdio_gets.c
+    stdio_gets_secure.c
+    stdio_getws.c
+    stdio_getws_secure.c
     stdio_wide_transfer.c
+    stdio_puts.c
+    stdio_putws.c
+    stdio_puts_text.c
     stdio_buffering.c
     stdio_file_reopen.c
     stdio_nolock_narrow.c
@@ -514,6 +551,8 @@ search_lfind.c
     tempname_wmktemp.c
     tempname_tempnam.c
     tempname_tmpnam.c
+    time_tz_globals.c
+    time_tzname_get.c
     time_asctime.c
     time_ctime.c
     time_strdate.c
@@ -527,15 +566,19 @@ search_lfind.c
     filemeta_access.c
     filemeta_chmod.c
     stdio_format_out.c
+    stdio_printf.c
     stdio_format_in.c
     printfa.c
     localepin.c
     stdio_wformat_out.c
+    stdio_wprintf.c
     stdio_wformat_in.c
     stdio_vformat_in.c
     stdio_vformat_out.c
     stdio_secure_vformat_out.c
+    stdio_printf_secure.c
     stdio_secure_vformat_in.c
+    stdio_wprintf_secure.c
     stdio_secure_counted_in.c
     stdio_secure_vformat_out_locale.c
     stdio_secure_vformat_in_locale.c
