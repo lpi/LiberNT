@@ -120,19 +120,21 @@ float _log10f_special(float x, float y, U32 code)
 
 static double _log_special_common(double x, double y, U32 code, unsigned int op, char *name)
 {
+    double result = y;
+
     switch(code)
     {
     case LOG_X_ZERO:
         {
             UT64 ym; ym.f64 = y;
-            _handle_error(name, op, ym.u64, _SING, AMD_F_DIVBYZERO, ERANGE, x, 0.0, 1);
+            result = _handle_error(name, op, ym.u64, _SING, AMD_F_DIVBYZERO, ERANGE, x, 0.0, 1);
         }
         break;
 
     case LOG_X_NEG:
         {
             UT64 ym; ym.f64 = y;
-            _handle_error(name, op, ym.u64, _DOMAIN, AMD_F_INVALID, EDOM, x, 0.0, 1);
+            result = _handle_error(name, op, ym.u64, _DOMAIN, AMD_F_INVALID, EDOM, x, 0.0, 1);
         }
         break;
 
@@ -149,7 +151,8 @@ static double _log_special_common(double x, double y, U32 code, unsigned int op,
     }
 
     raise_x87_inexact_special();
-    return y;
+    /* 32-bit log returns the value that the handler of __setusermatherr chose */
+    return UCRT_X87_MATH ? result : y;
 }
 
 double _log_special(double x, double y, U32 code)

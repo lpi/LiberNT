@@ -45,6 +45,7 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
+#include <fpieee.h>
 #include <math.h>
 #include <stdint.h>
 
@@ -198,8 +199,9 @@ static double pow_shared_tail(double resH, double Amr, double rsub, double A, do
         }
 
         {
-            double rounded = (xv7 + b2d(0x4330000000000000ULL)) - b2d(0x4330000000000000ULL);
-            int n = (int)rounded; (void)vbits;
+            /* 1.5 * 2^52 rounds to the nearest integer for both signs */
+            double rounded = (xv7 + b2d(0x4338000000000000ULL)) - b2d(0x4338000000000000ULL);
+            int n = (int)rounded;
             double dn = (double)n;
             int j = n & 0x3f;
             int mi = (n - j) >> 6;
@@ -282,7 +284,6 @@ static double pow_shared_tail(double resH, double Amr, double rsub, double A, do
             return scaled;
         }
     }
-    /* vbits scoped inside */
 }
 
 /* table-path log kernel */
@@ -515,7 +516,9 @@ double __cdecl __libm_sse2_core_pow(double x, double y)
         uint64_t rax = 0;
         if ((ux & EXP_MASK) == EXP_MASK) rax = ux;
         if (rax & MANT_MASK)
-            return _pow_special(x, y, x, POW_X_NAN);  /* x_is_nan path — r11=0 hmm — see note */
+            return _pow_special(x, y, x, POW_X_NAN);
+        if (UCRT_X87_MATH && (ux & EXP_MASK) == 0 && (ux & MANT_MASK))
+            return _handle_error("pow", _FpCodePow, ux, _UNDERFLOW, 0, 0, x, y, 2);
         return x;
     }
 
@@ -627,11 +630,12 @@ normal_finite:
                underflow+inexact unconditionally. Restore the environment and
                return the value directly. Exact zero results (the tie and
                below) stay on the special exits, which raise the correct
-               underflow+inexact for them. */
+               underflow+inexact for them. The handler of __setusermatherr
+               still hears of the underflow. */
             if (exitcode == POW_Z_DENORMAL && (exitval & EXP_MANT))
             {
                 _mm_setcsr(csr);
-                return b2d(exitval);
+                return _handle_error("pow", _FpCodePow, exitval, _UNDERFLOW, 0, 0, origx, y, 2);
             }
         }
         else
@@ -660,8 +664,8 @@ x_is_zero:
                 return _pow_special(x, y, b2d(rax), POW_X_ZERO_Z_INF);
             }
             if (uy & MANT_MASK)
-                return _pow_special(x, y, b2d(uy), POW_Y_NAN);  /* y nan — r11=y hmm */
-            /* y = +inf: return +0 (rax stays 0) — hmm — wait — check asm: cmove rax,pos_inf only for neg_inf; then falls through movd xmm0, rax — hmm — need care */
+                return _pow_special(x, y, b2d(uy), POW_Y_NAN);
+            /* y = +inf: return +0 */
             return b2d(rax);
         }
         if (uy & SIGN_MASK)

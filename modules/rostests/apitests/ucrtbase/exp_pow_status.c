@@ -422,6 +422,38 @@ static void CheckRow(const ROW *Row, const char *Mode)
     ok(Status == ExpectedStatus, "%s%s raised %#x, expected %#x\n", Mode, Row->Name, Status, ExpectedStatus);
 }
 
+/* The correctly rounded results of powers below one */
+static void CheckPowRounding(void)
+{
+    static const struct
+    {
+        double X;
+        double Y;
+        ULONGLONG Expected;
+    } Rows[] =
+    {
+        { 0.3125, 254.0, 0x254b4781ead1989eULL },
+        { 2.625, -11.375, 0x3ef1e7fe5cdad996ULL },
+        { 9.8125, -2.0, 0x3f854528be59eb9fULL },
+        { 18.125, -65.375, 0x2edab1a98c790f35ULL },
+        { 23.1875, -150.875, 0x152aba97f7312970ULL },
+        { 29.5625, -23.0, 0x38e8be5c75966f73ULL },
+        { 41.1875, -0.5, 0x3fc3f1d717d6cf31ULL },
+        { 48.0625, -4.25, 0x3e731b0ee2cc5b39ULL },
+        { 62.1875, -142.625, 0x0ad1e4e95517c4b7ULL },
+    };
+    double (__cdecl *volatile Pow)(double, double) = pow;
+    unsigned int i;
+
+    for (i = 0; i < ARRAYSIZE(Rows); i++)
+    {
+        ULONGLONG Result = FromDouble(Pow(Rows[i].X, Rows[i].Y));
+
+        ok(Result == Rows[i].Expected, "pow(%g, %g) returned %016I64x, expected %016I64x\n",
+           Rows[i].X, Rows[i].Y, Result, Rows[i].Expected);
+    }
+}
+
 START_TEST(exp_pow_status)
 {
     unsigned int Index;
@@ -451,4 +483,5 @@ START_TEST(exp_pow_status)
             CheckRow(&Rows[Index], "restored ");
     }
 #endif
+    CheckPowRounding();
 }

@@ -128,13 +128,15 @@ float _powf_special(float x, float y, float z, U32 code)
 
 double _pow_special(double x, double y, double z, U32 code)
 {
+    double result = z;
+
     switch(code)
     {
     case POW_X_ZERO_Z_INF:
         {
             UT64 zm; zm.f64 = z;
 #ifdef __LIBERNT__
-            _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_SING), AMD_F_DIVBYZERO, ERANGE, x, y, 2);
+            result = _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_SING), AMD_F_DIVBYZERO, ERANGE, x, y, 2);
 #else
             _handle_error("pow", _FpCodePow, zm.u64, _SING, AMD_F_DIVBYZERO, ERANGE, x, y, 2);
 #endif
@@ -188,7 +190,7 @@ double _pow_special(double x, double y, double z, U32 code)
         {
             UT64 zm; zm.f64 = z;
 #ifdef __LIBERNT__
-            _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_DOMAIN), AMD_F_INVALID, EDOM, x, y, 2);
+            result = _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_DOMAIN), AMD_F_INVALID, EDOM, x, y, 2);
 #else
             _handle_error("pow", _FpCodePow, zm.u64, _DOMAIN, AMD_F_INVALID, EDOM, x, y, 2);
 #endif
@@ -199,7 +201,7 @@ double _pow_special(double x, double y, double z, U32 code)
         {
             UT64 zm; zm.f64 = z;
 #ifdef __LIBERNT__
-            _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_UNDERFLOW), AMD_F_INEXACT|AMD_F_UNDERFLOW, ERANGE, x, y, 2);
+            result = _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_UNDERFLOW), AMD_F_INEXACT|AMD_F_UNDERFLOW, ERANGE, x, y, 2);
 #else
             _handle_error("pow", _FpCodePow, zm.u64, _UNDERFLOW, AMD_F_INEXACT|AMD_F_UNDERFLOW, ERANGE, x, y, 2);
 #endif
@@ -231,7 +233,7 @@ double _pow_special(double x, double y, double z, U32 code)
         {
             UT64 zm; zm.f64 = z;
 #ifdef __LIBERNT__
-            _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_UNDERFLOW), AMD_F_INEXACT|AMD_F_UNDERFLOW, 0, x, y, 2);
+            result = _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_UNDERFLOW), AMD_F_INEXACT|AMD_F_UNDERFLOW, 0, x, y, 2);
 #else
             _handle_error("pow", _FpCodePow, zm.u64, _UNDERFLOW, AMD_F_INEXACT|AMD_F_UNDERFLOW, ERANGE, x, y, 2);
 #endif
@@ -242,7 +244,7 @@ double _pow_special(double x, double y, double z, U32 code)
         {
             UT64 zm; zm.f64 = z;
 #ifdef __LIBERNT__
-            _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_OVERFLOW), AMD_F_INEXACT|AMD_F_OVERFLOW, ERANGE, x, y, 2);
+            result = _handle_error("pow", _FpCodePow, zm.u64, POW_ERROR(_OVERFLOW), AMD_F_INEXACT|AMD_F_OVERFLOW, ERANGE, x, y, 2);
 #else
             _handle_error("pow", _FpCodePow, zm.u64, _OVERFLOW, AMD_F_INEXACT|AMD_F_OVERFLOW, ERANGE, x, y, 2);
 #endif
@@ -250,5 +252,6 @@ double _pow_special(double x, double y, double z, U32 code)
         break;
     }
 
-    return z;
+    /* 32-bit pow returns the value that the handler of __setusermatherr chose */
+    return UCRT_X87_MATH ? result : z;
 }

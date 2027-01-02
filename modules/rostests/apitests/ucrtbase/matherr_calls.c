@@ -1,7 +1,7 @@
 /*
  * PROJECT:     LiberNT API tests
  * LICENSE:     GPL-2.0-or-later (https://spdx.org/licenses/GPL-2.0-or-later)
- * PURPOSE:     Which errors of pow, _scalb and _scalbf reach the handler of __setusermatherr
+ * PURPOSE:     Which errors of pow, _scalb, _scalbf, exp and log reach the handler of __setusermatherr
  * COPYRIGHT:   Copyright 2026 LiberNT
  */
 
@@ -95,14 +95,37 @@ static const MATH_CASE ScalbfCases[] =
     { 1.0, -149, 0x36a0000000000000ULL, _UNDERFLOW, -1 },
 };
 
+static const MATH_CASE ExpCases[] =
+{
+    { 710.0, 0.0, 0x7ff0000000000000ULL, _OVERFLOW, ERANGE },
+    { 1e300, 0.0, 0x7ff0000000000000ULL, _OVERFLOW, ERANGE },
+    { -746.0, 0.0, 0x0000000000000000ULL, _UNDERFLOW, -1 },
+    { -1e300, 0.0, 0x0000000000000000ULL, _UNDERFLOW, -1 },
+    { 0.0, 0.0, 0x3ff0000000000000ULL, 0, -1 },
+    { INFINITY, 0.0, 0x7ff0000000000000ULL, 0, -1 },
+    { -INFINITY, 0.0, 0x0000000000000000ULL, 0, -1 },
+};
+
+static const MATH_CASE LogCases[] =
+{
+    { 0.0, 0.0, 0xfff0000000000000ULL, _SING, ERANGE },
+    { -0.0, 0.0, 0xfff0000000000000ULL, _SING, ERANGE },
+    { -1.0, 0.0, 0xfff8000000000000ULL, _DOMAIN, EDOM },
+    { -INFINITY, 0.0, 0xfff8000000000000ULL, _DOMAIN, EDOM },
+    { 1.0, 0.0, 0x0000000000000000ULL, 0, -1 },
+    { INFINITY, 0.0, 0x7ff0000000000000ULL, 0, -1 },
+};
+
 typedef enum _FUNCTION
 {
     Pow,
     Scalb,
     Scalbf,
+    Exp,
+    Log,
 } FUNCTION;
 
-static const char *const Names[] = { "pow", "_scalb", "_scalbf" };
+static const char *const Names[] = { "pow", "_scalb", "_scalbf", "exp", "log" };
 
 static int HandlerReturn;
 static unsigned int HandlerCalls;
@@ -147,6 +170,8 @@ static void CheckCase(FUNCTION Function, PVOID Routine, const MATH_CASE *Case)
             Result = ((double (__cdecl *)(double, double))Routine)(Case->X, Case->Y);
         else if (Function == Scalb)
             Result = ((double (__cdecl *)(double, long))Routine)(Case->X, (long)Case->Y);
+        else if (Function == Exp || Function == Log)
+            Result = ((double (__cdecl *)(double))Routine)(Case->X);
         else
             Result = ((float (__cdecl *)(float, long))Routine)((float)Case->X, (long)Case->Y);
         Error = errno;
@@ -200,5 +225,10 @@ START_TEST(matherr_calls)
     CheckFunction(Ucrt, Pow, PowCases, ARRAYSIZE(PowCases));
     CheckFunction(Ucrt, Scalb, ScalbCases, ARRAYSIZE(ScalbCases));
     CheckFunction(Ucrt, Scalbf, ScalbfCases, ARRAYSIZE(ScalbfCases));
+    if (sizeof(PVOID) == 4)
+    {
+        CheckFunction(Ucrt, Exp, ExpCases, ARRAYSIZE(ExpCases));
+        CheckFunction(Ucrt, Log, LogCases, ARRAYSIZE(LogCases));
+    }
     SetHandler(NULL);
 }

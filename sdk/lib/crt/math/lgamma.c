@@ -352,9 +352,12 @@ double __cdecl lgamma(double x)
 	int signgam_discarded;
 	union {double f; uint64_t i;} u = {x};
 
-	if ((u.i & 0x7fffffffffffffffULL) == 0)
+	if ((u.i & 0x7fffffffffffffffULL) == 0) {
 		/* lgamma(+0) = lgamma(-0) = +inf, errno = ERANGE */
 		errno = ERANGE;
+		raise_fp_flags(FE_DIVBYZERO);
+		return INFINITY;
+	}
 	return lgamma_core(x, &signgam_discarded);
 }
 

@@ -80,6 +80,8 @@ float _expf_special(float x, float y, U32 code)
 
 double _exp_special(double x, double y, U32 code)
 {
+    double result = y;
+
     switch(code)
     {
     case EXP_X_NAN:
@@ -98,18 +100,18 @@ double _exp_special(double x, double y, U32 code)
     case EXP_Y_ZERO:
         {
             UT64 ym; ym.f64 = y;
-            _handle_error("exp", _FpCodeExp, ym.u64, _UNDERFLOW, AMD_F_INEXACT|AMD_F_UNDERFLOW, ERANGE, x, 0.0, 1);
+            result = _handle_error("exp", _FpCodeExp, ym.u64, _UNDERFLOW, AMD_F_INEXACT|AMD_F_UNDERFLOW, ERANGE, x, 0.0, 1);
         }
         break;
 
     case EXP_Y_INF:
         {
             UT64 ym; ym.f64 = y;
-            _handle_error("exp", _FpCodeExp, ym.u64, _OVERFLOW, AMD_F_INEXACT|AMD_F_OVERFLOW, ERANGE, x, 0.0, 1);
+            result = _handle_error("exp", _FpCodeExp, ym.u64, _OVERFLOW, AMD_F_INEXACT|AMD_F_OVERFLOW, ERANGE, x, 0.0, 1);
         }
         break;
     }
 
-
-    return y;
+    /* 32-bit exp returns the value that the handler of __setusermatherr chose */
+    return UCRT_X87_MATH ? result : y;
 }
