@@ -720,7 +720,7 @@ W32kFindVkRow(
     const UCHAR *Row;
 
     *Found = NULL;
-    if (Vk == 0 || Vk == W32K_KBD_NONE)
+    if (Vk == 0)
         return NULL;
     for (Table = Tables->pVkToWcharTable; Table->pVkToWchars != NULL; Table++)
     {
@@ -772,6 +772,92 @@ W32kComposeDead(
     return FALSE;
 }
 
+/* A layout may spread the characters of a key over several tables */
+static
+const VK_TO_WCHARS1 *
+W32kFindCharRow(
+    _In_ PKBDTABLES Tables,
+    _In_ UCHAR Vk,
+    _In_ WORD Bits,
+    _In_ BOOLEAN CapsLock,
+    _Outptr_result_maybenull_ const VK_TO_WCHAR_TABLE **Found,
+    _Out_ PUINT Modification)
+{
+    const VK_TO_WCHAR_TABLE *Table;
+    const VK_TO_WCHARS1 *Caps;
+    const VK_TO_WCHARS1 *Row;
+    WORD RowBits;
+    UINT Index;
+
+    *Found = NULL;
+    *Modification = SHFT_INVALID;
+    if (Vk == 0 || Vk == W32K_KBD_NONE)
+        return NULL;
+    for (Table = Tables->pVkToWcharTable; Table->pVkToWchars != NULL; Table++)
+    {
+        for (Row = Table->pVkToWchars; Row->VirtualKey != 0; Row = W32kNextRow(Table, Row))
+        {
+            if (Row->VirtualKey != Vk)
+                continue;
+            /* The next row holds the characters with Caps Lock, even when it is the row of the dead characters */
+            Caps = (Row->Attributes & SGCAPS) ? W32kNextRow(Table, Row) : Row;
+            if (Caps->VirtualKey == 0)
+                Caps = Row;
+            RowBits = Bits;
+            if (CapsLock)
+            {
+                if ((Row->Attributes & SGCAPS) && (Bits & (KBDCTRL | KBDALT)) == 0)
+                    Row = Caps;
+                else if ((Row->Attributes & CAPLOK) && (Bits & ~KBDSHIFT) == 0)
+                    RowBits ^= KBDSHIFT;
+                else if ((Row->Attributes & CAPLOKALTGR) && (Bits & ~KBDSHIFT) == (KBDCTRL | KBDALT))
+                    RowBits ^= KBDSHIFT;
+            }
+            Index = W32kModification(Tables, RowBits);
+            if (Index != SHFT_INVALID && Index < Table->nModifications && Row->wch[Index] != WCH_NONE)
+            {
+                *Found = Table;
+                *Modification = Index;
+                return Row;
+            }
+            Row = Caps;
+        }
+    }
+    return NULL;
+}
+
+static
+INT
+W32kCombineChar(
+    _In_ PKBDTABLES Tables,
+    _Inout_ PWCHAR DeadChar,
+    _In_ WCHAR Char,
+    _In_ BOOLEAN Keep,
+    _Out_writes_(2) PWCHAR Out)
+{
+    WCHAR Dead = *DeadChar;
+    WCHAR Composed;
+    BOOLEAN StillDead;
+
+    if (Dead == 0)
+    {
+        Out[0] = Char;
+        return 1;
+    }
+    if (W32kComposeDead(Tables, Dead, Char, &Composed, &StillDead))
+    {
+        if (Keep)
+            *DeadChar = StillDead ? Composed : 0;
+        Out[0] = StillDead ? UNICODE_NULL : Composed;
+        return StillDead ? -1 : 1;
+    }
+    if (Keep)
+        *DeadChar = 0;
+    Out[0] = Dead;
+    Out[1] = Char;
+    return 2;
+}
+
 static
 INT
 W32kTranslateKey(
@@ -788,116 +874,87 @@ W32kTranslateKey(
     const VK_TO_WCHARS1 *Row;
     const UCHAR *Ligature;
     BOOLEAN Keep = (Flags & W32K_KBD_NO_STATE_CHANGE) == 0;
-    BOOLEAN StillDead;
     UCHAR Vk = (UCHAR)VirtualKey;
-    WCHAR Composed;
+    WCHAR Pair[2];
+    WCHAR Dead;
     WCHAR Char;
     WORD Bits;
     UINT Modification;
+    UINT Index;
     INT Count;
+    INT Added;
 
     if (Scan & W32K_KBD_KEY_UP)
         return 0;
     Bits = W32kModifierBits(Tables, State);
-    if ((Bits & (KBDALT | KBDCTRL)) == KBDALT)
-        Bits &= ~KBDALT;
-    Row = W32kFindVkRow(Tables, Vk, &Table);
-    if (Row == NULL)
-        return 0;
-
-    if (State[VK_CAPITAL] & W32K_KEY_TOGGLED)
+    if ((Tables->fLocaleFlags & KLLF_LRM_RLM) && Vk == VK_BACK && (Bits & KBDSHIFT))
     {
-        if ((Row->Attributes & SGCAPS) && (Bits & (KBDCTRL | KBDALT)) == 0)
-            Row = W32kNextRow(Table, Row);
-        else if ((Row->Attributes & CAPLOK) && (Bits & ~KBDSHIFT) == 0)
-            Bits ^= KBDSHIFT;
-        else if ((Row->Attributes & CAPLOKALTGR) && (Bits & ~KBDSHIFT) == (KBDCTRL | KBDALT))
-            Bits ^= KBDSHIFT;
+        Out[0] = ((State[VK_RSHIFT] & W32K_KEY_DOWN) && !(State[VK_LSHIFT] & W32K_KEY_DOWN)) ? 0x200f : 0x200e;
+        return 1;
+    }
+    if ((Bits & (KBDALT | KBDCTRL)) == KBDALT)
+    {
+        /* These digits compose a character by its code */
+        if (Bits == KBDALT && Vk >= VK_NUMPAD0 && Vk <= VK_NUMPAD9)
+            return 0;
+        Bits &= ~KBDALT;
     }
 
-    Modification = W32kModification(Tables, Bits);
-    if (Modification == SHFT_INVALID || Modification >= Table->nModifications)
+    Row = W32kFindCharRow(Tables, Vk, Bits, (State[VK_CAPITAL] & W32K_KEY_TOGGLED) != 0, &Table, &Modification);
+    if (Row != NULL)
+        Char = Row->wch[Modification];
+    else if (Vk >= 'A' && Vk <= 'Z' && (Bits & ~KBDSHIFT) == KBDCTRL &&
+             (Bits == KBDCTRL || W32kModification(Tables, Bits) != SHFT_INVALID) &&
+             W32kFindVkRow(Tables, Vk, &Table) != NULL)
     {
-        if ((Bits & ~KBDSHIFT) == KBDCTRL && Vk >= 'A' && Vk <= 'Z')
-        {
-            Char = (WCHAR)(Vk - 'A' + 1);
-        }
-        else
-        {
-            return 0;
-        }
+        /* This control character leaves a waiting dead key alone */
+        Out[0] = (WCHAR)(Vk - 'A' + 1);
+        return 1;
     }
     else
-    {
-        Char = Row->wch[Modification];
-    }
-
-    if (Char == WCH_NONE)
         return 0;
+
     if (Char == WCH_DEAD)
     {
+        ASSERT(Row != NULL);
         Char = W32kNextRow(Table, Row)->wch[Modification];
         if (*DeadChar != 0)
-        {
-            if (W32kComposeDead(Tables, *DeadChar, Char, &Composed, &StillDead))
-            {
-                Out[0] = Composed;
-                if (Keep)
-                    *DeadChar = 0;
-                return 1;
-            }
-            Out[0] = *DeadChar;
-            Out[1] = Char;
-            if (Keep)
-                *DeadChar = 0;
-            return 2;
-        }
+            return W32kCombineChar(Tables, DeadChar, Char, Keep, Out);
         Out[0] = Char;
         if (Keep)
             *DeadChar = Char;
         return -1;
     }
-    if (Char == WCH_LGTR)
-    {
-        if (Keep)
-            *DeadChar = 0;
-        if (Tables->pLigature == NULL)
-            return 0;
-        for (Ligature = (const UCHAR *)Tables->pLigature; ((const LIGATURE1 *)Ligature)->VirtualKey != 0;
-             Ligature += Tables->cbLgEntry)
-        {
-            if (((const LIGATURE1 *)Ligature)->VirtualKey != Vk ||
-                ((const LIGATURE1 *)Ligature)->ModificationNumber != Modification)
-                continue;
-            for (Count = 0; Count < Tables->nLgMax && Count < 8; Count++)
-            {
-                Char = ((const LIGATURE1 *)Ligature)->wch[Count];
-                if (Char == WCH_NONE)
-                    break;
-                Out[Count] = Char;
-            }
-            return Count;
-        }
-        return 0;
-    }
+    if (Char != WCH_LGTR)
+        return W32kCombineChar(Tables, DeadChar, Char, Keep, Out);
 
-    if (*DeadChar != 0)
+    if (Tables->pLigature == NULL)
+        return 0;
+    for (Ligature = (const UCHAR *)Tables->pLigature; ((const LIGATURE1 *)Ligature)->VirtualKey != 0;
+         Ligature += Tables->cbLgEntry)
     {
-        if (W32kComposeDead(Tables, *DeadChar, Char, &Composed, &StillDead))
+        if (((const LIGATURE1 *)Ligature)->VirtualKey != Vk ||
+            ((const LIGATURE1 *)Ligature)->ModificationNumber != Modification)
+            continue;
+        Count = 0;
+        for (Index = 0; Index < Tables->nLgMax; Index++)
         {
-            Out[0] = Composed;
-            if (Keep)
-                *DeadChar = StillDead ? Composed : 0;
-            return StillDead ? -1 : 1;
+            Char = ((const LIGATURE1 *)Ligature)->wch[Index];
+            if (Char == WCH_NONE)
+                break;
+            /* Every character of the ligature meets the waiting dead key */
+            Dead = *DeadChar;
+            Added = W32kCombineChar(Tables, &Dead, Char, FALSE, Pair);
+            if (Added < 0 || Count + Added > 8)
+                break;
+            RtlCopyMemory(&Out[Count], Pair, Added * sizeof(WCHAR));
+            Count += Added;
         }
-        Out[0] = *DeadChar;
-        Out[1] = Char;
         if (Keep)
             *DeadChar = 0;
-        return 2;
+        return Count;
     }
-    Out[0] = Char;
-    return 1;
+    return 0;
 }
 
 INT
@@ -1150,18 +1207,16 @@ W32kVkToChar(
     _In_ UCHAR Vk)
 {
     const VK_TO_WCHAR_TABLE *Table;
-    const VK_TO_WCHARS1 *Row = W32kFindVkRow(Tables, Vk, &Table);
-    UINT Modification = W32kModification(Tables, 0);
-    WCHAR Char;
+    const VK_TO_WCHARS1 *Row;
 
-    if (Row == NULL || Modification == SHFT_INVALID || Modification >= Table->nModifications)
+    if (Vk >= 'A' && Vk <= 'Z')
+        return Vk;
+    Row = W32kFindVkRow(Tables, Vk, &Table);
+    if (Row == NULL || Row->wch[0] == WCH_NONE)
         return 0;
-    Char = Row->wch[Modification];
-    if (Char == WCH_NONE || Char == WCH_LGTR)
-        return 0;
-    if (Char == WCH_DEAD)
-        return 0x80000000 | W32kNextRow(Table, Row)->wch[Modification];
-    return RtlUpcaseUnicodeChar(Char);
+    if (Row->wch[0] == WCH_DEAD)
+        return 0x80000000 | W32kNextRow(Table, Row)->wch[0];
+    return Row->wch[0];
 }
 
 static
@@ -1170,36 +1225,41 @@ W32kCharToVk(
     _In_ PKBDTABLES Tables,
     _In_ WCHAR Char)
 {
+    const MODIFIERS *Modifiers = Tables->pCharModifiers;
     const VK_TO_WCHAR_TABLE *Table;
-    const UCHAR *Row;
-    const VK_TO_WCHARS1 *Entry;
+    const VK_TO_WCHARS1 *Row;
+    SHORT Control = (Char < ' ') ? (SHORT)MAKEWORD(Char + '@', KBDCTRL) : -1;
+    BOOLEAN Found = FALSE;
+    UCHAR Vk;
     UINT Column;
     WORD Bits;
 
-    if (Char == WCH_NONE || Char == WCH_DEAD || Char == WCH_LGTR)
-        return -1;
     for (Table = Tables->pVkToWcharTable; Table->pVkToWchars != NULL; Table++)
     {
-        for (Row = (const UCHAR *)Table->pVkToWchars; ((const VK_TO_WCHARS1 *)Row)->VirtualKey != 0; Row += Table->cbSize)
+        Vk = 0;
+        for (Row = Table->pVkToWchars; Row->VirtualKey != 0; Row = W32kNextRow(Table, Row))
         {
-            Entry = (const VK_TO_WCHARS1 *)Row;
-            if (Entry->VirtualKey == W32K_KBD_NONE)
-                continue;
+            /* A row of dead characters belongs to the key before it */
+            if (Row->VirtualKey != W32K_KBD_NONE)
+                Vk = Row->VirtualKey;
             for (Column = 0; Column < Table->nModifications; Column++)
             {
-                if (Entry->wch[Column] != Char)
+                if (Row->wch[Column] != Char)
                     continue;
-                for (Bits = 0; Bits <= Tables->pCharModifiers->wMaxModBits; Bits++)
-                {
-                    if (Tables->pCharModifiers->ModNumber[Bits] == Column)
-                        return (SHORT)MAKEWORD(Entry->VirtualKey, Bits);
-                }
+                for (Bits = 0; Bits <= Modifiers->wMaxModBits && Modifiers->ModNumber[Bits] != Column; Bits++)
+                    ;
+                if (Bits > Modifiers->wMaxModBits)
+                    continue;
+                /* A key that needs Control counts only when no other key gives the character */
+                if ((Bits & ~KBDSHIFT) != KBDCTRL)
+                    return (SHORT)MAKEWORD(Vk, Bits);
+                if (!Found)
+                    Control = (SHORT)MAKEWORD(Vk, Bits);
+                Found = TRUE;
             }
         }
     }
-    if (Char >= 0x01 && Char <= 0x1a)
-        return (SHORT)MAKEWORD('A' + Char - 1, KBDCTRL);
-    return -1;
+    return Control;
 }
 
 static

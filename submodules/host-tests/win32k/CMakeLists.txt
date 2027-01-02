@@ -5,6 +5,7 @@ host_c_test(NAME win32k.power_setting_session SOURCE t_power_setting_session.c C
 host_c_test(NAME win32k.builtin_class_callback SOURCE t_builtin_class_callback.c COMPONENT win32kfull)
 host_c_test(NAME win32k.region_ops SOURCE t_region_ops.c COMPONENT win32kbase)
 host_c_test(NAME win32k.sysparams SOURCE t_sysparams.c COMPONENT win32kbase)
+host_c_test(NAME win32k.key_translation SOURCE t_key_translation.c COMPONENT win32kbase)
 host_c_test(NAME win32k.gdi_handle SOURCE t_gdi_handle.c COMPONENT win32kbase)
 host_c_test(NAME win32k.screen_cursor SOURCE t_screen_cursor.c COMPONENT win32kbase)
 host_c_test(NAME win32k.dc_lifetime SOURCE t_dc_lifetime.c COMPONENT win32kfull SOURCES ${LIBERNT_HOST_SOURCE_ROOT}/subsystems/win/win32k/win32kfull/gdi/xform.c)

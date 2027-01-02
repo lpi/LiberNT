@@ -204,6 +204,7 @@ list(APPEND SOURCE
     KbdLayout.c
     KeepLastError.c
     KeyStateRepeat.c
+    KeyTranslation.c
     KeyboardInput.c
     KeyboardLayout.c
     WindowEnumeration.c

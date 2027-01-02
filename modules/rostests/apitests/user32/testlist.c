@@ -210,6 +210,7 @@ extern void func_KbdLayout(void);
 extern void func_KeepLastError(void);
 extern void func_KeyboardInput(void);
 extern void func_KeyStateRepeat(void);
+extern void func_KeyTranslation(void);
 extern void func_KeyboardLayout(void);
 extern void func_WindowEnumeration(void);
 extern void func_EnableWindowState(void);
@@ -625,6 +626,7 @@ const struct test winetest_testlist[] =
     { "KeepLastError", func_KeepLastError },
     { "KeyboardInput", func_KeyboardInput },
     { "KeyStateRepeat", func_KeyStateRepeat },
+    { "KeyTranslation", func_KeyTranslation },
     { "KeyboardLayout", func_KeyboardLayout },
     { "WindowEnumeration", func_WindowEnumeration },
     { "EnableWindowState", func_EnableWindowState },
