@@ -1,7 +1,8 @@
 /*
- * PROJECT:     LiberX Diagnostic Tool
- * LICENSE:     LGPL - See COPYING in the top level directory
+ * PROJECT:     LiberNT DirectX Diagnostic Tool
+ * LICENSE:     GPL-2.0-or-later (https://spdx.org/licenses/GPL-2.0-or-later)
  * PURPOSE:     Save a diagnostic report from the DxDiag provider
+ * COPYRIGHT:   Copyright 2026 LiberNT
  */
 
 #include "precomp.h"
